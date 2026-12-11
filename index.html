@@ -117,152 +117,20 @@
     import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // =========================================================================
-    // 👇【步驟一】請將您的 Firebase 專案設定碼貼在下方（覆蓋預設範例）
-    // =========================================================================
     const firebaseConfig = {
-      apiKey: "YOUR_API_KEY",
-          apiKey: "AIzaSyBsRxrABAdbbPcR7WSShzdkxbWMQZgSkSE",
-          authDomain: "ctfjunior-62cc6.firebaseapp.com",
-          projectId: "ctfjunior-62cc6",
-          storageBucket: "ctfjunior-62cc6.firebasestorage.app",
-          messagingSenderId: "703761053039",
-          appId: "1:703761053039:web:3b6dce6e7d2787aaae249a",
-          measurementId: "G-6CVCSWCW5S"
+      apiKey: "AIzaSyBsRxrABAdbbPcR7WSShzdkxbWMQZgSkSE",
+      authDomain: "ctfjunior-62cc6.firebaseapp.com",
+      projectId: "ctfjunior-62cc6",
+      storageBucket: "ctfjunior-62cc6.firebasestorage.app",
+      messagingSenderId: "703761053039",
+      appId: "1:703761053039:web:3b6dce6e7d2787aaae249a",
+      measurementId: "G-6CVCSWCW5S"
     };
-    // =========================================================================
 
-    // 前端僅保留「不含答案」的題目名稱與純文字提示，所有解答與驗證皆在 /api/ctf
     const PUBLIC_QUESTIONS = [
       { id: 1, title: "第 1 題：隱形文字（首頁公告欄）", hints: ["看看首頁的限時公告欄，白色框框裡好像藏著字。", "試著用滑鼠在空白處拖曳反白。", "反白後看到的文字就是答案。"] },
       { id: 2, title: "第 2 題：HTML 原始碼註解（頁尾）", hints: ["工程師寫網頁時留下的備忘錄，畫面看不到。", "按 Ctrl+U 檢視網頁原始碼，搜尋 footer 或 <!--。", "在頁尾註解標籤裡面即可找到 Flag。"] },
       { id: 3, title: "第 3 題：解鎖停用按鈕（商品頁）", hints: ["限量公仔的 VIP 贈品按鈕變成灰色不能點。", "對灰色按鈕按右鍵 → 檢查（F12）。", "刪除 <button> 上的 disabled 屬性後點擊即可領取。"] },
       { id: 4, title: "第 4 題：前端價格竄改（購物車）", hints: ["神秘寶箱 99,999 元，但錢包只有 500 元。", "按 F12 檢查購物車商品的 HTML 屬性。", "將 data-price 改成 100 以下再按結帳。"] },
       { id: 5, title: "第 5 題：凱撒密碼（優惠券專區）", hints: ["折價碼是一串被位移過的英文字母（VWDUOLJKW）。", "嘗試將每個字母往前推 3 格（凱撒密碼）。", "解出正確英文單字後輸入兌換即可。"] },
-      { id: 6, title: "第 6 題：robots.txt 路徑外洩", hints: ["網站有公開檔案用來告訴搜尋引擎別抓哪些路徑。", "在瀏覽器網址列後方加上 /robots.txt。", "前往裡面提到的秘密倉庫路徑。"] },
-      { id: 7, title: "第 7 題：IDOR 越權查詢（我的訂單）", hints: ["點開我的訂單後，注意瀏覽器上方的網址列。", "網址結尾是 /order?id=102。", "把網址改成 /order?id=101 就能看到店長的機密訂單。"] },
-      { id: 8, title: "第 8 題：SVG 圖片 Metadata（商品頁）", hints: ["鎮店之寶海報裡藏著設計師的備註。", "對海報圖片按右鍵 → 檢查（F12）。", "展開 <svg> 裡面的 <metadata> 與 <desc> 標籤。"] },
-      { id: 9, title: "第 9 題：A1Z26 數字密碼（客服中心）", hints: ["跟客服機器人對話，他會給出一串數字線索。", "這是 A1Z26 密碼（A=1, B=2 ... Z=26）。", "將數字還原成英文單字傳給客服即可。"] },
-      { id: 10, title: "第 10 題：Cookie 身分偽造（會員中心）", hints: ["網站靠瀏覽器的 Cookie 判斷你是訪客還是店長。", "按 F12 → Application（應用程式）→ Cookies。", "將 role 從 guest 改成 admin 後重新整理。"] }
-    ];
-
-    // 安全跳脫 HTML，徹底避免 <!-- 或 <button> 破壞網頁結構
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
-
-    // 初始化真實 Cookie（第 10 題用）
-    if (!document.cookie.includes("role=")) {
-      document.cookie = "role=guest; path=/";
-    }
-
-    let db = null;
-    let dbReady = false;
-    let currentTeam = null; // { id, name, key, solved: {}, wrong: {}, startTime }
-    let hintLevels = {};    // { 1: 0..3, ... }
-    let selectedQ = 1;
-    let timerInterval = null;
-    let adminMode = false;
-    let teacherQuestions = []; // 登入後台後由後端取得含解答資料
-    let allTeamsCache = [];
-
-    // 初始化 Firebase
-    async function initFirebase() {
-      const statusEl = document.getElementById("db-status");
-      try {
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        await signInAnonymously(auth);
-        db = getFirestore(app);
-        dbReady = true;
-        statusEl.textContent = "🟢 資料庫已連線";
-        statusEl.className = "px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-medium";
-
-        // 監聽全域提示設定
-        onSnapshot(doc(db, "settings", "hints"), (snap) => {
-          hintLevels = snap.exists() ? snap.data() : {};
-          if (!document.getElementById("backpack-modal").classList.contains("hidden")) {
-            renderBackpackQuestion();
-          }
-          if (adminMode) renderAdminDashboard();
-        });
-
-        // 自動還原登入狀態
-        const saved = localStorage.getItem("starlight_team");
-        if (saved) {
-          const { id, name } = JSON.parse(saved);
-          await loadTeamData(id, name);
-        } else {
-          renderRoute();
-        }
-      } catch (err) {
-        console.error("Firebase 初始化失敗:", err);
-        statusEl.textContent = "❌ 資料庫連線失敗";
-        statusEl.className = "px-3 py-1 rounded-full bg-red-100 text-red-800 font-medium";
-        renderRoute();
-      }
-    }
-
-    async function loadTeamData(id, name) {
-      const key = `${id}_${name}`.replace(/[\/\.#\$\[\]]/g, "_");
-      const ref = doc(db, "teams", key);
-      const snap = await getDoc(ref);
-      if (snap.exists()) {
-        currentTeam = snap.data();
-      } else {
-        currentTeam = {
-          id, name, key,
-          score: 0,
-          solved: {},
-          wrong: {},
-          startTime: Date.now(),
-          lastActive: Date.now()
-        };
-        await setDoc(ref, currentTeam);
-      }
-      localStorage.setItem("starlight_team", JSON.stringify({ id, name }));
-      updateHeaderUI();
-      startTimer();
-      renderRoute();
-    }
-
-    function updateHeaderUI() {
-      const loggedIn = !!currentTeam;
-      document.getElementById("user-badge").classList.toggle("hidden", !loggedIn);
-      document.getElementById("user-badge").classList.toggle("flex", loggedIn);
-      document.getElementById("btn-logout").classList.toggle("hidden", !loggedIn);
-      document.getElementById("shop-nav").classList.toggle("hidden", !loggedIn || adminMode);
-      document.getElementById("btn-backpack").classList.toggle("hidden", !loggedIn || adminMode);
-
-      if (loggedIn) {
-        document.getElementById("badge-team").textContent = `編號 ${currentTeam.id}・${currentTeam.name}`;
-        document.getElementById("badge-score").textContent = `🏆 ${currentTeam.score || 0}分`;
-      }
-    }
-
-    function startTimer() {
-      if (timerInterval) clearInterval(timerInterval);
-      timerInterval = setInterval(() => {
-        if (!currentTeam) return;
-        const sec = Math.floor((Date.now() - currentTeam.startTime) / 1000);
-        const mm = String(Math.floor(sec / 60)).padStart(2, "0");
-        const ss = String(sec % 60).padStart(2, "0");
-        document.getElementById("badge-timer").textContent = `⏱️ ${mm}:${ss}`;
-      }, 1000);
-    }
-
-    window.logoutTeam = () => {
-      localStorage.removeItem("starlight_team");
-      currentTeam = null;
-      adminMode = false;
-      if (timerInterval) clearInterval(timerInterval);
-      updateHeaderUI();
-      navigate("/");
-    };
-
-    //
+      { id: 6, title: "第 6 題：robots.txt 路徑外洩", hints: ["
