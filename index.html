@@ -1,0 +1,2314 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星光文具雜貨鋪 (StarLight Shop) — CTF 資安演練網站</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入字體 -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: #f8fafc;
+      min-height: 100vh;
+    }
+    .shop-card {
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .shop-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px -10px rgba(79, 70, 229, 0.16);
+    }
+    /* 自訂捲軸美化 */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-indigo-200 selection:text-indigo-900">
+
+  <!-- ==================== 頂部系統狀態列 ==================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 text-white flex items-center justify-center text-lg sm:text-xl shadow">
+          ✨
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-black text-slate-800 leading-tight">星光文具雜貨鋪 <span class="hidden sm:inline text-indigo-600 font-bold">StarLight Shop</span></h1>
+          <p class="text-[11px] font-medium text-slate-500">沉浸式 CTF 資安攻防演練靶機</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- 雲端連線狀態 -->
+        <span id="cloud-status-badge" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700">
+          <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+          <span>連線中...</span>
+        </span>
+
+        <!-- 學生快速資訊 (登入後顯示) -->
+        <div id="header-team-pill" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-100 text-xs font-bold text-indigo-800">
+          <span id="header-team-label">編號 01</span>
+          <span class="text-indigo-300">|</span>
+          <span>🏆 <span id="header-score">0</span>分</span>
+          <span class="text-indigo-300">|</span>
+          <span class="font-mono">⏱️ <span id="header-timer">00:00</span></span>
+        </div>
+
+        <!-- 學生登出按鈕 -->
+        <button id="btn-student-logout" type="button" onclick="handleStudentLogout()"
+          class="hidden px-3 py-1.5 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+          🚪 登出
+        </button>
+
+        <!-- 教師後台按鈕 -->
+        <button id="btn-admin-entry" type="button" onclick="openAdminEntry()"
+          class="px-3 py-1.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1">
+          <span>👩‍🏫</span>
+          <span>教師後台</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== 模擬瀏覽器網址列 (僅在商城模式顯示) ==================== -->
+    <div id="browser-bar" class="hidden bg-slate-100 border-t border-slate-200 px-3 sm:px-4 py-2">
+      <div class="max-w-6xl mx-auto flex items-center gap-2">
+        <button type="button" onclick="navigateTo('/home')" title="回到首頁"
+          class="w-8 h-8 rounded-lg bg-white hover:bg-slate-200 border border-slate-300 flex items-center justify-center text-sm shrink-0 transition">
+          🏠
+        </button>
+        <form onsubmit="handleUrlSubmit(event)" class="flex-1 flex items-center bg-white rounded-xl border border-slate-300 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-100 overflow-hidden shadow-inner">
+          <span class="pl-3 pr-1 py-1.5 text-xs sm:text-sm font-mono font-bold text-emerald-600 bg-slate-50 border-r border-slate-200 select-none shrink-0">
+            🔒 https://starlight-shop.edu
+          </span>
+          <input id="sim-url-input" type="text" value="/home" autocomplete="off" spellcheck="false"
+            class="flex-1 px-2.5 py-1.5 text-xs sm:text-sm font-mono font-bold text-slate-800 outline-none min-w-0" />
+          <button type="submit"
+            class="px-3 sm:px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shrink-0 transition">
+            前往
+          </button>
+        </form>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 主內容區域 ==================== -->
+  <main class="max-w-6xl mx-auto px-3 sm:px-4 py-5 sm:py-6 pb-28">
+
+    <!-- ==================== 視圖 1：學生登入畫面 ==================== -->
+    <section id="view-login" class="max-w-md mx-auto mt-4 sm:mt-10">
+      <div class="bg-white rounded-3xl shadow-xl border border-indigo-100 p-6 sm:p-8 space-y-6">
+        <div class="text-center space-y-2">
+          <div class="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center text-4xl shadow-lg">
+            🛍️
+          </div>
+          <h2 class="text-2xl font-black text-slate-800">星光文具雜貨鋪</h2>
+          <p class="text-sm text-slate-500 leading-relaxed">
+            這是一間看似普通的文具購物網站，但裡面暗藏了 <strong class="text-indigo-600">10 個資安漏洞與秘密 Flag</strong>！<br />
+            輸入<strong>編號</strong>與<strong>隊名</strong>開始偵查任務（相同資料可接續進度）。
+          </p>
+        </div>
+
+        <form onsubmit="handleStudentLogin(event)" class="space-y-4">
+          <div>
+            <label for="input-team-number" class="block text-sm font-bold text-slate-700 mb-1.5">
+              🔢 編號 <span class="text-rose-500">*</span>
+            </label>
+            <input id="input-team-number" type="text" required maxlength="20" placeholder="例如：01"
+              class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none font-bold text-slate-800 transition" />
+          </div>
+
+          <div>
+            <label for="input-team-name" class="block text-sm font-bold text-slate-700 mb-1.5">
+              🚩 隊名 <span class="text-rose-500">*</span>
+            </label>
+            <input id="input-team-name" type="text" required maxlength="30" placeholder="例如：星光偵探隊"
+              class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none font-bold text-slate-800 transition" />
+          </div>
+
+          <button id="btn-start-challenge" type="submit"
+            class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-black text-base shadow-lg shadow-indigo-200 transition active:scale-[0.98]">
+            🚀 進入商城開始找 Flag！
+          </button>
+        </form>
+
+        <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-100 text-xs text-indigo-900 space-y-1.5">
+          <p class="font-black">🕵️‍♂️ 小偵探任務簡報：</p>
+          <p>• 找到的旗幟格式皆為 <code class="px-1.5 py-0.5 rounded bg-white font-mono font-bold text-indigo-600">FLAG{...}</code>（不分大小寫）。</p>
+          <p>• 善用畫面右下角的「<strong>🔍 偵探工具箱</strong>」與「<strong>🎒 偵探背包</strong>」來破解漏洞與提交答案！</p>
+          <p>• 共有 10 個 Flag，每個 100 分，滿分 1000 分。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 視圖 2：沉浸式購物商城主介面 ==================== -->
+    <section id="view-shop" class="hidden space-y-5">
+      <!-- 商城導覽列 -->
+      <nav class="bg-white rounded-2xl shadow-sm border border-slate-200 p-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="navigateTo('/home')" data-nav="/home"
+            class="nav-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition">🏠 首頁</button>
+          <button type="button" onclick="navigateTo('/products')" data-nav="/products"
+            class="nav-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition">✏️ 商品列表</button>
+          <button type="button" onclick="navigateTo('/coupons')" data-nav="/coupons"
+            class="nav-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition">🎟️ 優惠券專區</button>
+          <button type="button" onclick="navigateTo('/cart')" data-nav="/cart"
+            class="nav-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+            <span>🛒 購物車</span>
+            <span id="nav-cart-badge" class="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">0</span>
+          </button>
+          <button type="button" onclick="navigateTo('/member')" data-nav="/member"
+            class="nav-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition">👤 會員中心</button>
+          <button type="button" onclick="navigateTo('/support')" data-nav="/support"
+            class="nav-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition">💬 客服中心</button>
+        </div>
+
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-black text-amber-800">
+          <span>💰 錢包餘額：$<span id="shop-wallet">500</span></span>
+        </div>
+      </nav>
+
+      <!-- 動態商城頁面容器 -->
+      <div id="shop-page-content" class="min-h-[420px]">
+        <!-- 由 JavaScript 根據目前模擬網址動態渲染 -->
+      </div>
+
+      <!-- 商城頁尾 (含 Flag #2 的 HTML 註解) -->
+      <footer class="mt-8 pt-6 border-t border-slate-200 text-center text-xs text-slate-400 space-y-1">
+        <p class="font-bold text-slate-500">© 2026 星光文具雜貨鋪 StarLight Shop. All Rights Reserved.</p>
+        <p>本網站為校園資安教學專用模擬商城，所有商品與交易皆為虛擬資料。</p>
+      </footer>
+    </section>
+
+    <!-- ==================== 視圖 3：教師管理後台 ==================== -->
+    <section id="view-admin" class="hidden space-y-6">
+      <div class="bg-white rounded-3xl shadow-md border border-indigo-100 p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center text-2xl shadow">
+              👩‍🏫
+            </div>
+            <div>
+              <h2 class="text-xl font-black text-slate-800">教師管理後台 — 星光文具雜貨鋪</h2>
+              <p class="text-xs sm:text-sm text-slate-500">即時監控各隊找尋 Flag 進度、控制 3 階提示與管理密碼</p>
+            </div>
+          </div>
+
+          <button type="button" onclick="exitAdminPanel()"
+            class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition self-start sm:self-auto">
+            ← 返回商城畫面
+          </button>
+        </div>
+
+        <!-- 後台分頁按鈕 -->
+        <div class="flex flex-wrap gap-2 mt-5">
+          <button id="tab-btn-scores" type="button" onclick="switchAdminTab('scores')"
+            class="px-4 py-2.5 rounded-xl font-bold text-sm transition bg-indigo-600 text-white shadow">
+            📊 學生成績總表
+          </button>
+          <button id="tab-btn-hints" type="button" onclick="switchAdminTab('hints')"
+            class="px-4 py-2.5 rounded-xl font-bold text-sm transition bg-slate-100 text-slate-600 hover:bg-slate-200">
+            💡 提示控制中心
+          </button>
+          <button id="tab-btn-password" type="button" onclick="switchAdminTab('password')"
+            class="px-4 py-2.5 rounded-xl font-bold text-sm transition bg-slate-100 text-slate-600 hover:bg-slate-200">
+            🔐 系統設定（修改密碼）
+          </button>
+        </div>
+
+        <!-- ===== 分頁一：學生成績總表 ===== -->
+        <div id="admin-tab-scores" class="mt-6 space-y-5">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="p-4 rounded-2xl bg-sky-50 border border-sky-100">
+              <p class="text-xs font-bold text-sky-600">參加隊數</p>
+              <p id="stat-total-teams" class="text-2xl sm:text-3xl font-black text-sky-800 mt-1">0</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-100">
+              <p class="text-xs font-bold text-indigo-600">平均分數</p>
+              <p id="stat-avg-score" class="text-2xl sm:text-3xl font-black text-indigo-800 mt-1">0</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-100">
+              <p class="text-xs font-bold text-emerald-600">全通關隊數</p>
+              <p id="stat-finished-teams" class="text-2xl sm:text-3xl font-black text-emerald-800 mt-1">0</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-rose-50 border border-rose-100">
+              <p class="text-xs font-bold text-rose-600">累計總錯誤次數</p>
+              <p id="stat-total-wrong" class="text-2xl sm:text-3xl font-black text-rose-700 mt-1">0</p>
+            </div>
+          </div>
+
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-2 flex-1">
+              <input id="admin-search" type="text" oninput="renderAdminTable()" placeholder="搜尋編號或隊名..."
+                class="px-4 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm font-medium w-full sm:w-56" />
+              <select id="admin-sort" onchange="renderAdminTable()"
+                class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-slate-700 outline-none bg-white">
+                <option value="score_desc">排序：分數由高到低</option>
+                <option value="time_asc">排序：時間由短到長</option>
+                <option value="number_asc">排序：編號由小到大</option>
+              </select>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="exportStudentsCSV()"
+                class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow transition flex items-center gap-1.5">
+                <span>📥</span>
+                <span>匯出 CSV 成績單</span>
+              </button>
+              <button type="button" onclick="openResetAllModal()"
+                class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow transition flex items-center gap-1.5">
+                <span>🗑️</span>
+                <span>清除所有資料並重新開始</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto rounded-2xl border border-slate-200">
+            <table class="w-full text-left border-collapse min-w-[740px]">
+              <thead>
+                <tr class="bg-slate-50 text-slate-600 text-xs font-black uppercase border-b border-slate-200">
+                  <th class="py-3 px-4">編號</th>
+                  <th class="py-3 px-4">隊名</th>
+                  <th class="py-3 px-4">總分</th>
+                  <th class="py-3 px-4">找到 Flag</th>
+                  <th class="py-3 px-4">使用時間</th>
+                  <th class="py-3 px-4">全部完成時間</th>
+                  <th class="py-3 px-4">總錯誤次數</th>
+                  <th class="py-3 px-4 text-right">操作</th>
+                </tr>
+              </thead>
+              <tbody id="admin-students-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ===== 分頁二：提示控制中心 ===== -->
+        <div id="admin-tab-hints" class="hidden mt-6 space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 p-4 rounded-2xl bg-indigo-50/70 border border-indigo-100">
+            <div>
+              <h3 class="font-black text-slate-800 text-base">💡 全域提示控制與 10 題標準解答</h3>
+              <p class="text-xs text-slate-600 mt-0.5">老師可在此檢視各題 Flag 與 3 個提示內容，並即時同步開關給學生。</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-toggle-all-hints-preview" type="button" onclick="toggleAllHintsPreview()"
+                class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-bold transition">
+                🙈 收合全部提示內容
+              </button>
+              <button type="button" onclick="setAllHintsPreset(0)"
+                class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition">
+                全部關閉
+              </button>
+              <button type="button" onclick="setAllHintsPreset(1)"
+                class="px-3 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-700 text-xs font-bold transition">
+                開提示 1
+              </button>
+              <button type="button" onclick="setAllHintsPreset(2)"
+                class="px-3 py-2 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-700 text-xs font-bold transition">
+                開提示 1~2
+              </button>
+              <button type="button" onclick="setAllHintsPreset(3)"
+                class="px-3 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-700 text-xs font-bold transition">
+                全部開啟
+              </button>
+            </div>
+          </div>
+
+          <div id="admin-hints-list" class="space-y-3"></div>
+        </div>
+
+        <!-- ===== 分頁三：修改管理者密碼 ===== -->
+        <div id="admin-tab-password" class="hidden mt-6 max-w-md">
+          <form onsubmit="handleChangeAdminPassword(event)" class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+            <h3 class="font-black text-slate-800 text-base">🔐 修改教師後台密碼</h3>
+            <div>
+              <label for="input-old-pw" class="block text-xs font-bold text-slate-600 mb-1">目前密碼</label>
+              <input id="input-old-pw" type="password" required placeholder="請輸入目前密碼"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm bg-white" />
+            </div>
+            <div>
+              <label for="input-new-pw" class="block text-xs font-bold text-slate-600 mb-1">新密碼（至少 4 碼）</label>
+              <input id="input-new-pw" type="password" required minlength="4" placeholder="請輸入新密碼"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm bg-white" />
+            </div>
+            <div>
+              <label for="input-confirm-pw" class="block text-xs font-bold text-slate-600 mb-1">確認新密碼</label>
+              <input id="input-confirm-pw" type="password" required minlength="4" placeholder="請再次輸入新密碼"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm bg-white" />
+            </div>
+            <button type="submit"
+              class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow transition">
+              💾 儲存新密碼
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 懸浮按鈕列 (僅在商城模式顯示) ==================== -->
+  <div id="floating-dock" class="hidden fixed bottom-4 right-4 z-30 flex flex-col sm:flex-row items-end sm:items-center gap-2.5">
+    <button type="button" onclick="openToolboxModal()"
+      class="px-4 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-black text-xs sm:text-sm shadow-xl border border-slate-700 flex items-center gap-2 transition active:scale-95">
+      <span class="text-base">🔍</span>
+      <span>偵探工具箱</span>
+    </button>
+    <button type="button" onclick="openBackpackModal()"
+      class="px-4 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-black text-xs sm:text-sm shadow-xl shadow-indigo-300/60 flex items-center gap-2 transition active:scale-95">
+      <span class="text-base">🎒</span>
+      <span>偵探背包 (<span id="dock-solved-count">0</span>/10)</span>
+    </button>
+  </div>
+
+  <!-- ==================== Modal 1：🎒 偵探背包 (提交 Flag 與看提示) ==================== -->
+  <div id="backpack-modal" class="hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border border-indigo-100">
+      <div class="px-5 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">🎒</span>
+          <div>
+            <h3 class="text-lg font-black leading-tight">偵探背包 — 提交 Flag 與提示</h3>
+            <p id="bp-team-info" class="text-xs text-indigo-100 font-medium">編號 01・星光偵探隊</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeBackpackModal()"
+          class="w-9 h-9 rounded-xl bg-white/20 hover:bg-white/30 font-black flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-5 flex-1">
+        <!-- 隊伍戰績條 -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="p-3 rounded-2xl bg-indigo-50 border border-indigo-100 text-center">
+            <p class="text-[11px] font-bold text-indigo-500">總分</p>
+            <p class="text-lg font-black text-indigo-700"><span id="bp-score">0</span>/1000</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-sky-50 border border-sky-100 text-center">
+            <p class="text-[11px] font-bold text-sky-500">使用時間</p>
+            <p id="bp-timer" class="text-lg font-black text-sky-700 font-mono">00:00</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-rose-50 border border-rose-100 text-center">
+            <p class="text-[11px] font-bold text-rose-500">錯誤次數</p>
+            <p id="bp-wrong" class="text-lg font-black text-rose-600">0</p>
+          </div>
+        </div>
+
+        <!-- 全通關橫幅 -->
+        <div id="bp-complete-banner" class="hidden p-4 rounded-2xl bg-emerald-500 text-white flex items-center gap-3 shadow">
+          <span class="text-3xl">🏆</span>
+          <div>
+            <p class="font-black text-sm sm:text-base">恭喜！你們已經找到星光雜貨鋪的全部 10 個 Flag！</p>
+            <p class="text-xs text-emerald-100">全部完成時間：<span id="bp-completed-at" class="font-bold"></span></p>
+          </div>
+        </div>
+
+        <!-- 統一 Flag 提交表單 -->
+        <form onsubmit="handleGlobalFlagSubmit(event)" class="p-4 rounded-2xl bg-slate-50 border-2 border-indigo-100 space-y-2.5">
+          <label for="input-global-flag" class="block text-sm font-black text-slate-800">🚩 輸入你在商城中找到的 Flag：</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="input-global-flag" type="text" required autocomplete="off" placeholder="例如：FLAG{...}"
+              class="flex-1 px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-indigo-500 outline-none font-mono font-bold text-slate-800 bg-white" />
+            <button type="submit"
+              class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow transition shrink-0">
+              送出驗證
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-500">系統會自動辨識你輸入的是哪一題的 Flag（不分大小寫）。</p>
+        </form>
+
+        <!-- 10 個 Flag 進度與提示清單 -->
+        <div class="space-y-2.5">
+          <h4 class="text-xs font-black text-slate-500 uppercase tracking-wider">📋 10 大漏洞清單與老師開放提示</h4>
+          <div id="bp-flags-list" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 2：🔍 偵探工具箱 (模擬開發者工具) ==================== -->
+  <div id="toolbox-modal" class="hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-slate-900 text-slate-100 rounded-3xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border border-slate-700">
+      <div class="px-5 py-4 bg-slate-800 border-b border-slate-700 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">🔍</span>
+          <div>
+            <h3 class="text-base sm:text-lg font-black text-white leading-tight">偵探工具箱 (DevTools 模擬器)</h3>
+            <p class="text-[11px] text-slate-400">平板與電腦都能輕鬆檢查原始碼、解鎖元素、改 Cookie 與解碼</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeToolboxModal()"
+          class="w-8 h-8 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-black flex items-center justify-center">✕</button>
+      </div>
+
+      <!-- 工具箱 4 個分頁 -->
+      <div class="px-4 pt-3 pb-2 bg-slate-800/70 border-b border-slate-700 flex flex-wrap gap-1.5">
+        <button id="tool-tab-source" type="button" onclick="switchToolTab('source')"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold transition bg-indigo-600 text-white">1. HTML 原始碼</button>
+        <button id="tool-tab-dom" type="button" onclick="switchToolTab('dom')"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-700 text-slate-300 hover:bg-slate-600">2. 元素解鎖 / 改價</button>
+        <button id="tool-tab-cookie" type="button" onclick="switchToolTab('cookie')"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-700 text-slate-300 hover:bg-slate-600">3. Cookie 編輯器</button>
+        <button id="tool-tab-crypto" type="button" onclick="switchToolTab('crypto')"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-700 text-slate-300 hover:bg-slate-600">4. 密碼小工具</button>
+      </div>
+
+      <!-- 工具箱內容區 -->
+      <div class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4">
+        <!-- 分頁 1：HTML 原始碼 -->
+        <div id="tool-panel-source" class="space-y-3">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span>目前檢視頁面：<code id="tool-source-path" class="text-sky-400 font-mono font-bold">/home</code></span>
+            <span class="text-emerald-400 font-bold">綠色字為 HTML 註解</span>
+          </div>
+          <pre id="tool-source-code" class="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-xs font-mono text-sky-300 overflow-x-auto leading-relaxed whitespace-pre-wrap"></pre>
+        </div>
+
+        <!-- 分頁 2：元素解鎖器 / 價格修改器 -->
+        <div id="tool-panel-dom" class="hidden space-y-4">
+          <!-- 元素解鎖器 -->
+          <div class="p-4 rounded-2xl bg-slate-800 border border-slate-700 space-y-3">
+            <h4 class="text-sm font-black text-amber-400">🔓 按鈕元素解鎖器 (移除 disabled 屬性)</h4>
+            <div id="tool-dom-unlock-area" class="text-xs text-slate-300"></div>
+          </div>
+
+          <!-- 購物車價格修改器 -->
+          <div class="p-4 rounded-2xl bg-slate-800 border border-slate-700 space-y-3">
+            <h4 class="text-sm font-black text-emerald-400">💰 購物車前端價格 / 數量修改器</h4>
+            <div id="tool-dom-cart-area" class="text-xs text-slate-300 space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- 分頁 3：Cookie 編輯器 -->
+        <div id="tool-panel-cookie" class="hidden space-y-4">
+          <div class="p-4 rounded-2xl bg-slate-800 border border-slate-700 space-y-3">
+            <h4 class="text-sm font-black text-amber-400">🍪 瀏覽器 Cookie 通行證</h4>
+            <p class="text-xs text-slate-300">網站靠這段 Cookie 判斷你的身分。你可以直接修改裡面的 <code class="text-amber-300 font-mono">role=guest</code> 並點擊套用！</p>
+            <textarea id="tool-cookie-input" rows="2"
+              class="w-full p-3 rounded-xl bg-slate-950 border border-slate-600 focus:border-indigo-400 outline-none font-mono text-sm text-emerald-300"></textarea>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="applyCookieFromToolbox()"
+                class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow transition">
+                ✅ 套用 Cookie 並刷新頁面
+              </button>
+              <button type="button" onclick="resetCookieDefault()"
+                class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-xs transition">
+                重設回預設值
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 分頁 4：密碼小工具 (凱撒轉盤 + A1Z26) -->
+        <div id="tool-panel-crypto" class="hidden space-y-4">
+          <!-- 凱撒密碼轉盤 -->
+          <div class="p-4 rounded-2xl bg-slate-800 border border-slate-700 space-y-3">
+            <h4 class="text-sm font-black text-sky-400">🎡 凱撒密碼解碼轉盤</h4>
+            <input id="tool-caesar-input" type="text" value="VWDUOLJKW" oninput="updateToolboxCaesar()" placeholder="輸入密文，例如 VWDUOLJKW"
+              class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-600 font-mono text-sm text-white outline-none" />
+            <div class="flex items-center justify-between text-xs font-bold text-slate-300">
+              <span>往前退幾格（位移量）</span>
+              <span id="tool-caesar-shift-label" class="px-2 py-0.5 rounded bg-indigo-600 text-white">往前退 3 格</span>
+            </div>
+            <input id="tool-caesar-slider" type="range" min="1" max="25" value="3" oninput="updateToolboxCaesar()"
+              class="w-full accent-indigo-500 cursor-pointer" />
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-700 text-center">
+              <p class="text-[11px] text-slate-400">解碼結果：</p>
+              <p id="tool-caesar-output" class="text-lg font-mono font-black text-emerald-400 tracking-wider mt-0.5">STARLIGHT</p>
+            </div>
+          </div>
+
+          <!-- A1Z26 對照表 -->
+          <div class="p-4 rounded-2xl bg-slate-800 border border-slate-700 space-y-2.5">
+            <h4 class="text-sm font-black text-pink-400">🔢 A1Z26 數字英文字母對照表</h4>
+            <div id="tool-a1z26-grid" class="grid grid-cols-6 sm:grid-cols-9 gap-1.5"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 3：通用互動結果視窗 (如 VIP 序號 / SVG Metadata) ==================== -->
+  <div id="info-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden">
+      <div class="px-5 py-4 bg-slate-800 text-white flex items-center justify-between">
+        <h3 id="info-modal-title" class="text-base font-black">資訊視窗</h3>
+        <button type="button" onclick="closeInfoModal()"
+          class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 font-bold flex items-center justify-center">✕</button>
+      </div>
+      <div id="info-modal-body" class="p-5 text-sm text-slate-700 max-h-[75vh] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 4：教師登入密碼視窗 ==================== -->
+  <div id="admin-login-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-6 space-y-4">
+      <div class="text-center space-y-1">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-2xl">🔐</div>
+        <h3 class="text-lg font-black text-slate-800">教師後台驗證</h3>
+        <p class="text-xs text-slate-500">請輸入管理者密碼（預設：admin123）</p>
+      </div>
+      <form onsubmit="handleAdminLogin(event)" class="space-y-3">
+        <input id="input-admin-pw" type="password" required placeholder="請輸入密碼"
+          class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-indigo-500 outline-none text-sm font-bold" />
+        <div class="flex gap-2">
+          <button type="button" onclick="closeAdminLoginModal()"
+            class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">取消</button>
+          <button type="submit"
+            class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow">進入後台</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 5：學生作答明細視窗 ==================== -->
+  <div id="student-detail-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-slate-800 text-white flex items-center justify-between">
+        <div>
+          <h3 id="detail-team-title" class="text-base font-black">隊伍明細</h3>
+          <p id="detail-team-sub" class="text-xs text-slate-300 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeStudentDetailModal()"
+          class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 font-bold flex items-center justify-center">✕</button>
+      </div>
+      <div id="detail-questions-list" class="p-5 overflow-y-auto space-y-2 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 6：刪除單筆隊伍確認視窗 ==================== -->
+  <div id="confirm-delete-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-6 space-y-4 text-center">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl">⚠️</div>
+      <h3 class="text-lg font-black text-slate-800">確定要刪除此隊伍紀錄嗎？</h3>
+      <p id="confirm-delete-desc" class="text-sm text-slate-600"></p>
+      <div class="flex gap-2.5 pt-2">
+        <button type="button" onclick="closeConfirmDeleteModal()"
+          class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">取消</button>
+        <button type="button" onclick="executeDeleteSingleTeam()"
+          class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow">確定刪除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 7：清除所有資料二次確認視窗 ==================== -->
+  <div id="reset-all-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 space-y-4 border-2 border-rose-100">
+      <div class="text-center space-y-2">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-3xl">🚨</div>
+        <h3 class="text-xl font-black text-slate-800">確定要清除所有資料並重新開始嗎？</h3>
+        <p class="text-sm text-slate-600 leading-relaxed">
+          此動作將會<strong class="text-rose-600">永久刪除所有隊伍的成績、計時與作答紀錄</strong>，且無法復原！目前正在線上的學生也會被自動重置回登入畫面。
+        </p>
+      </div>
+
+      <label class="flex items-start gap-2.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 cursor-pointer select-none">
+        <input id="checkbox-reset-hints" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-rose-600 rounded" />
+        <span class="text-xs sm:text-sm font-bold text-slate-700">同時將所有題目的提示開關重設為「全部關閉」</span>
+      </label>
+
+      <div class="flex gap-2.5 pt-1">
+        <button type="button" onclick="closeResetAllModal()"
+          class="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">取消</button>
+        <button id="btn-confirm-reset-all" type="button" onclick="executeResetAllData()"
+          class="flex-1 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-sm shadow transition">
+          確認清除並重置
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Toast 通知容器 ==================== -->
+  <div id="toast-container" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 max-w-xs sm:max-w-sm pointer-events-none"></div>
+
+  <!-- ==================== 主程式邏輯 ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==================== 1. 10 個商城隱藏 Flag 定義 ====================
+    const FLAGS = [
+      {
+        id: 1,
+        name: "隱形文字（首頁公告欄）",
+        location: "首頁 /home",
+        flag: "FLAG{INVISIBLE_INK}",
+        hints: [
+          "看看首頁的「限時公告欄」，白色區塊裡好像藏著看不見的字。",
+          "試著用滑鼠反白公告欄文字，或直接點擊右上角的「🔦 偵探顯影模式」按鈕。",
+          "顯影後看到的文字就是答案：FLAG{INVISIBLE_INK}"
+        ]
+      },
+      {
+        id: 2,
+        name: "HTML 原始碼註解（頁尾）",
+        location: "首頁 /home",
+        flag: "FLAG{HTML_COMMENT}",
+        hints: [
+          "工程師常常在網頁原始碼裡留下註解，畫面看不到，但看原始碼就能發現。",
+          "在首頁點開右下角「🔍 偵探工具箱 → 1. HTML 原始碼」，往下看頁尾的綠色註解。",
+          "註解裡藏著的秘密通行碼是：FLAG{HTML_COMMENT}"
+        ]
+      },
+      {
+        id: 3,
+        name: "解鎖停用按鈕（限量公仔）",
+        location: "商品列表 /products",
+        flag: "FLAG{UNLOCK_BUTTON}",
+        hints: [
+          "到「商品列表」找「星光限量公仔」，有一個灰色的「領取 VIP 專屬序號」按鈕按不下去。",
+          "在商品頁面打開「🔍 偵探工具箱 → 2. 元素解鎖 / 改價」，點擊解除 disabled 鎖定。",
+          "解鎖後回到商品頁按下亮起的按鈕，即可獲得：FLAG{UNLOCK_BUTTON}"
+        ]
+      },
+      {
+        id: 4,
+        name: "前端價格竄改（購物車結帳）",
+        location: "購物車 /cart",
+        flag: "FLAG{PRICE_HACK}",
+        hints: [
+          "先把「神秘黃金寶箱（$99,999）」加入購物車，但你的錢包只有 500 元。",
+          "進入「購物車」頁面後，打開「🔍 偵探工具箱 → 2. 元素解鎖 / 改價」，把黃金寶箱的單價改成 100 元。",
+          "確認總金額小於等於 500 元且大於 0 後，按下「立即結帳」即可獲得：FLAG{PRICE_HACK}"
+        ]
+      },
+      {
+        id: 5,
+        name: "凱撒密碼折價券",
+        location: "優惠券專區 /coupons",
+        flag: "FLAG{CAESAR_COUPON}",
+        hints: [
+          "在「優惠券專區」可以看到一組加密優惠碼 VWDUOLJKW（位移 3 格）。",
+          "打開「🔍 偵探工具箱 → 4. 密碼小工具」，用凱撒轉盤把 VWDUOLJKW 往前退 3 格，會得到 STARLIGHT。",
+          "把 STARLIGHT 輸入優惠券兌換框按下兌換，即可獲得：FLAG{CAESAR_COUPON}"
+        ]
+      },
+      {
+        id: 6,
+        name: "robots.txt 路徑外洩",
+        location: "模擬網址列",
+        flag: "FLAG{ROBOTS_SECRET}",
+        hints: [
+          "在最上方的「模擬瀏覽器網址列」輸入 /robots.txt 並按下前往。",
+          "你會看到 Disallow: /secret-warehouse，代表這是一個店家不想被發現的秘密倉庫！",
+          "在網址列輸入 /secret-warehouse 並按下前往，即可看到：FLAG{ROBOTS_SECRET}"
+        ]
+      },
+      {
+        id: 7,
+        name: "IDOR 網址參數越權",
+        location: "會員中心 /order?id=102",
+        flag: "FLAG{IDOR_ORDER}",
+        hints: [
+          "到「會員中心」點擊「查看我的訂單」，注意上方模擬網址列變成了 /order?id=102。",
+          "試著把網址列中的 102 改成 101（或 1），變成 /order?id=101 並按下前往。",
+          "你會進入店長的機密採購訂單，裡面藏著：FLAG{IDOR_ORDER}"
+        ]
+      },
+      {
+        id: 8,
+        name: "SVG 圖片 Metadata",
+        location: "商品列表 /products",
+        flag: "FLAG{SVG_METADATA}",
+        hints: [
+          "到「商品列表」找到「鎮店之寶：星光王國海報」。",
+          "點擊海報下方的「🔎 檢視圖片原始檔案 (Metadata)」按鈕。",
+          "在展開的 <metadata> 與 <desc> 標籤中可以看到：FLAG{SVG_METADATA}"
+        ]
+      },
+      {
+        id: 9,
+        name: "客服機器人 A1Z26 密碼",
+        location: "客服中心 /support",
+        flag: "FLAG{A1Z26_BOT}",
+        hints: [
+          "到「客服中心」點擊快捷按鈕「請問店裡有什麼秘密嗎？」（或輸入「秘密」）。",
+          "機器人會給你數字密碼 19-8-15-16，用「🔍 偵探工具箱 → 4. 密碼小工具」的 A1Z26 表查出對應字母是 SHOP。",
+          "在客服對話框輸入 SHOP 送出，機器人就會交出：FLAG{A1Z26_BOT}"
+        ]
+      },
+      {
+        id: 10,
+        name: "Cookie 身分偽造",
+        location: "會員中心 /member",
+        flag: "FLAG{COOKIE_ADMIN}",
+        hints: [
+          "到「會員中心」會看到一個上鎖的「店長專屬保險箱」，只允許 admin 身分開啟。",
+          "打開「🔍 偵探工具箱 → 3. Cookie 編輯器」，把 role=guest 改成 role=admin，點擊「套用 Cookie」。",
+          "保險箱解鎖後就會顯示：FLAG{COOKIE_ADMIN}"
+        ]
+      }
+    ];
+
+    // 商城商品清單
+    const PRODUCTS = [
+      { id: "p1", name: "星光自動鉛筆", price: 45, icon: "✏️", desc: "書寫滑順不卡芯，小偵探做筆記必備！", tag: "熱銷" },
+      { id: "p2", name: "彩虹螢光筆組", price: 120, icon: "🖍️", desc: "6 色柔和粉彩，標記重點超清楚。", tag: "推薦" },
+      { id: "p3", name: "星光限量公仔", price: 350, icon: "🧸", desc: "附贈 VIP 專屬序號卡（目前領取按鈕已鎖定）。", tag: "限量 VIP", isVip: true },
+      { id: "p4", name: "神秘黃金寶箱", price: 99999, icon: "🎁", desc: "傳說中只有大富翁才買得起的神秘寶箱！", tag: "超稀有", isTreasure: true },
+      { id: "p5", name: "鎮店之寶：星光王國海報", price: 200, icon: "🖼️", desc: "由神秘設計師繪製的向量藏寶海報，內含隱藏數位標籤。", tag: "典藏", isPoster: true }
+    ];
+
+    // ==================== 2. 系統狀態與 Firebase 初始化 ====================
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'starlight-shop-ctf-default';
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let isCloudReady = false;
+
+    // 學生端狀態
+    let currentTeamId = null;
+    let currentTeam = null;
+    let currentTeamSynced = false;
+    let timerInterval = null;
+    let syncTimerCounter = 0;
+
+    // 商城互動狀態
+    let currentPath = "/home";
+    let isAnnouncementLit = false;
+    let isVipButtonUnlocked = false;
+    let walletBalance = 500;
+    let cartItems = []; // [{ id, name, price, qty, isTreasure }]
+    let simCookie = "role=guest; user=student";
+    let chatMessages = [
+      { sender: "bot", text: "哈囉！歡迎來到星光文具雜貨鋪客服中心 🤖 請問有什麼我可以幫你的嗎？" }
+    ];
+
+    // 教師端狀態
+    let allTeams = [];
+    let isAdminLoggedIn = false;
+    let pendingDeleteTeamId = null;
+    let showAllHintsPreview = true;
+
+    let appConfig = {
+      adminPassword: "admin123",
+      hints: {}
+    };
+    FLAGS.forEach(f => {
+      appConfig.hints[f.id] = [false, false, false];
+    });
+
+    function updateCloudBadge(status, text) {
+      const badge = document.getElementById('cloud-status-badge');
+      if (!badge) return;
+      badge.classList.remove('hidden', 'bg-amber-100', 'text-amber-700', 'bg-emerald-100', 'text-emerald-700', 'bg-slate-100', 'text-slate-600');
+      if (status === 'online') {
+        badge.classList.add('bg-emerald-100', 'text-emerald-700');
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>${text}</span>`;
+      } else if (status === 'offline') {
+        badge.classList.add('bg-slate-100', 'text-slate-600');
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-400"></span><span>${text}</span>`;
+      } else {
+        badge.classList.add('bg-amber-100', 'text-amber-700');
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span><span>${text}</span>`;
+      }
+    }
+
+    async function initFirebase() {
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          updateCloudBadge('offline', '單機模式');
+          return;
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+
+        isCloudReady = true;
+        updateCloudBadge('online', '雲端同步中');
+        setupRealtimeListeners();
+      } catch (err) {
+        console.error("Firebase init error:", err);
+        updateCloudBadge('offline', '離線模式');
+      }
+    }
+
+    function setupRealtimeListeners() {
+      if (!db || !currentUser) return;
+
+      const configRef = doc(db, 'artifacts', appId, 'public', 'data', 'starlight_config', 'main');
+      onSnapshot(configRef, (snap) => {
+        if (snap.exists()) {
+          const data = snap.data();
+          if (data.adminPassword) appConfig.adminPassword = data.adminPassword;
+          if (data.hints) {
+            FLAGS.forEach(f => {
+              appConfig.hints[f.id] = Array.isArray(data.hints[f.id]) ? data.hints[f.id] : [false, false, false];
+            });
+          }
+          if (!document.getElementById('backpack-modal').classList.contains('hidden')) {
+            renderBackpackModal();
+          }
+          if (isAdminLoggedIn) renderAdminHintsPanel();
+        }
+      }, (err) => console.error("Config snapshot error:", err));
+
+      const teamsCol = collection(db, 'artifacts', appId, 'public', 'data', 'starlight_teams');
+      onSnapshot(teamsCol, (snapshot) => {
+        allTeams = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+
+        // 若教師清除資料，線上學生端即時重置回登入畫面
+        if (currentTeamId && currentTeamSynced && !allTeams.some(t => t.id === currentTeamId)) {
+          stopTimer();
+          currentTeam = null;
+          currentTeamId = null;
+          currentTeamSynced = false;
+          closeBackpackModal();
+          closeToolboxModal();
+          closeInfoModal();
+          if (!isAdminLoggedIn) {
+            showLoginView();
+            document.getElementById('input-team-number').value = "";
+            document.getElementById('input-team-name').value = "";
+            showToast("老師已清除資料並重新開始，請重新登入！", "warning");
+          }
+        }
+
+        if (isAdminLoggedIn) {
+          renderAdminStats();
+          renderAdminTable();
+        }
+      }, (err) => console.error("Teams snapshot error:", err));
+    }
+
+    // ==================== 3. 通用工具函式 ====================
+    function formatDuration(totalSeconds) {
+      const sec = Math.max(0, Math.floor(totalSeconds || 0));
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function formatDateTime(date = new Date()) {
+      const y = date.getFullYear();
+      const mo = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      const h = String(date.getHours()).padStart(2, '0');
+      const mi = String(date.getMinutes()).padStart(2, '0');
+      const s = String(date.getSeconds()).padStart(2, '0');
+      return `${y}/${mo}/${d} ${h}:${mi}:${s}`;
+    }
+
+    function makeTeamDocId(teamNumber, teamName) {
+      const raw = `${teamNumber.trim()}_${teamName.trim()}`;
+      return encodeURIComponent(raw).replace(/%/g, '_');
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        success: "bg-emerald-600 text-white",
+        error: "bg-rose-600 text-white",
+        warning: "bg-amber-500 text-white",
+        info: "bg-indigo-600 text-white"
+      };
+      const icons = { success: "✅", error: "❌", warning: "⚠️", info: "💡" };
+      toast.className = `${styles[type] || styles.info} px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2 pointer-events-auto transition-all duration-300`;
+      toast.innerHTML = `<span>${icons[type] || "💡"}</span><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateY(8px)";
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function openInfoModal(title, htmlContent) {
+      document.getElementById('info-modal-title').textContent = title;
+      document.getElementById('info-modal-body').innerHTML = htmlContent;
+      document.getElementById('info-modal').classList.remove('hidden');
+    }
+
+    window.closeInfoModal = function () {
+      document.getElementById('info-modal').classList.add('hidden');
+    };
+
+    async function saveTeamProgress() {
+      if (!currentTeam || !currentTeamId) return;
+      currentTeam.lastUpdatedAt = formatDateTime();
+
+      const idx = allTeams.findIndex(t => t.id === currentTeamId);
+      if (idx >= 0) allTeams[idx] = { id: currentTeamId, ...currentTeam };
+      else allTeams.push({ id: currentTeamId, ...currentTeam });
+
+      if (isCloudReady && db && currentUser) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'starlight_teams', currentTeamId), currentTeam);
+        } catch (err) {
+          console.error("Save team error:", err);
+        }
+      }
+    }
+
+    async function saveAppConfig() {
+      if (isCloudReady && db && currentUser) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'starlight_config', 'main'), appConfig);
+        } catch (err) {
+          console.error("Save config error:", err);
+        }
+      }
+    }
+
+    function getCookieRole() {
+      const match = simCookie.match(/role\s*=\s*([^;\s]+)/i);
+      return match ? match[1].toLowerCase() : "guest";
+    }
+
+    // ==================== 4. 學生登入、計時與視圖切換 ====================
+    function showLoginView() {
+      document.getElementById('view-login').classList.remove('hidden');
+      document.getElementById('view-shop').classList.add('hidden');
+      document.getElementById('view-admin').classList.add('hidden');
+      document.getElementById('browser-bar').classList.add('hidden');
+      document.getElementById('floating-dock').classList.add('hidden');
+      document.getElementById('header-team-pill').classList.add('hidden');
+      document.getElementById('btn-student-logout').classList.add('hidden');
+    }
+
+    function showShopView() {
+      document.getElementById('view-login').classList.add('hidden');
+      document.getElementById('view-admin').classList.add('hidden');
+      document.getElementById('view-shop').classList.remove('hidden');
+      document.getElementById('browser-bar').classList.remove('hidden');
+      document.getElementById('floating-dock').classList.remove('hidden');
+      document.getElementById('header-team-pill').classList.remove('hidden');
+      document.getElementById('btn-student-logout').classList.remove('hidden');
+      updateHeaderTeamUI();
+      renderCurrentShopPage();
+    }
+
+    function updateHeaderTeamUI() {
+      if (!currentTeam) return;
+      document.getElementById('header-team-label').textContent = `編號 ${currentTeam.teamNumber}・${currentTeam.teamName}`;
+      document.getElementById('header-score').textContent = currentTeam.score || 0;
+      document.getElementById('header-timer').textContent = formatDuration(currentTeam.elapsedSeconds || 0);
+      document.getElementById('dock-solved-count').textContent = currentTeam.solvedCount || 0;
+      document.getElementById('shop-wallet').textContent = walletBalance;
+      const totalQty = cartItems.reduce((s, item) => s + Math.max(0, Number(item.qty) || 0), 0);
+      document.getElementById('nav-cart-badge').textContent = totalQty;
+    }
+
+    window.handleStudentLogin = async function (e) {
+      e.preventDefault();
+      const teamNumber = document.getElementById('input-team-number').value.trim();
+      const teamName = document.getElementById('input-team-name').value.trim();
+      if (!teamNumber || !teamName) return;
+
+      const btn = document.getElementById('btn-start-challenge');
+      btn.disabled = true;
+      btn.textContent = "⏳ 正在進入星光商城...";
+
+      try {
+        const docId = makeTeamDocId(teamNumber, teamName);
+        let existingData = null;
+
+        if (isCloudReady && db && currentUser) {
+          const snap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'starlight_teams', docId));
+          if (snap.exists()) existingData = snap.data();
+        } else {
+          existingData = allTeams.find(t => t.id === docId) || null;
+        }
+
+        if (existingData) {
+          currentTeam = {
+            teamNumber: existingData.teamNumber || teamNumber,
+            teamName: existingData.teamName || teamName,
+            score: existingData.score || 0,
+            solvedCount: existingData.solvedCount || 0,
+            solvedMap: existingData.solvedMap || {},
+            totalWrongAttempts: existingData.totalWrongAttempts || 0,
+            elapsedSeconds: existingData.elapsedSeconds || 0,
+            startedAt: existingData.startedAt || formatDateTime(),
+            completedAt: existingData.completedAt || "",
+            lastUpdatedAt: formatDateTime()
+          };
+          showToast(`歡迎回來，${teamName}！已接續上次的偵查進度`, "success");
+        } else {
+          currentTeam = {
+            teamNumber,
+            teamName,
+            score: 0,
+            solvedCount: 0,
+            solvedMap: {},
+            totalWrongAttempts: 0,
+            elapsedSeconds: 0,
+            startedAt: formatDateTime(),
+            completedAt: "",
+            lastUpdatedAt: formatDateTime()
+          };
+          showToast(`歡迎 ${teamName} 進入星光文具雜貨鋪！計時開始！`, "success");
+        }
+
+        currentTeamId = docId;
+        await saveTeamProgress();
+        currentTeamSynced = true;
+
+        currentPath = "/home";
+        showShopView();
+        startTimer();
+      } catch (err) {
+        console.error("Login error:", err);
+        showToast("登入發生錯誤，請再試一次", "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🚀 進入商城開始找 Flag！";
+      }
+    };
+
+    function startTimer() {
+      stopTimer();
+      if (!currentTeam || currentTeam.solvedCount >= FLAGS.length) return;
+      syncTimerCounter = 0;
+      timerInterval = setInterval(() => {
+        if (!currentTeam || currentTeam.solvedCount >= FLAGS.length) {
+          stopTimer();
+          return;
+        }
+        currentTeam.elapsedSeconds = (currentTeam.elapsedSeconds || 0) + 1;
+        document.getElementById('header-timer').textContent = formatDuration(currentTeam.elapsedSeconds);
+        const bpTimer = document.getElementById('bp-timer');
+        if (bpTimer) bpTimer.textContent = formatDuration(currentTeam.elapsedSeconds);
+
+        syncTimerCounter += 1;
+        if (syncTimerCounter >= 10) {
+          syncTimerCounter = 0;
+          saveTeamProgress();
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    window.handleStudentLogout = async function () {
+      stopTimer();
+      await saveTeamProgress();
+      currentTeam = null;
+      currentTeamId = null;
+      currentTeamSynced = false;
+      closeBackpackModal();
+      closeToolboxModal();
+      closeInfoModal();
+      showLoginView();
+      showToast("已登出並儲存進度", "info");
+    };
+
+    // ==================== 5. 模擬瀏覽器路由與商城頁面渲染 ====================
+    window.navigateTo = function (path) {
+      let cleanPath = (path || "/home").trim();
+      if (!cleanPath.startsWith("/")) cleanPath = "/" + cleanPath;
+      currentPath = cleanPath;
+      document.getElementById('sim-url-input').value = currentPath;
+      renderCurrentShopPage();
+    };
+
+    window.handleUrlSubmit = function (e) {
+      e.preventDefault();
+      const val = document.getElementById('sim-url-input').value.trim();
+      navigateTo(val || "/home");
+    };
+
+    function highlightNavPill(path) {
+      document.querySelectorAll('.nav-pill').forEach(btn => {
+        const nav = btn.getAttribute('data-nav');
+        const active = path === nav || (nav === '/member' && path.startsWith('/order'));
+        if (active) {
+          btn.className = "nav-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-indigo-600 text-white shadow-sm";
+        } else {
+          btn.className = "nav-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:bg-slate-100";
+        }
+      });
+    }
+
+    function renderCurrentShopPage() {
+      const container = document.getElementById('shop-page-content');
+      const pathLower = currentPath.toLowerCase();
+      document.getElementById('sim-url-input').value = currentPath;
+      highlightNavPill(pathLower);
+      updateHeaderTeamUI();
+
+      // 1. 首頁 (/home) — 含 Flag #1 (隱形文字) & Flag #2 (HTML 註解)
+      if (pathLower === "/home" || pathLower === "/") {
+        container.innerHTML = `
+          <div class="space-y-5">
+            <!-- 英雄橫幅 -->
+            <div class="rounded-3xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 text-white p-6 sm:p-8 shadow-lg flex flex-col md:flex-row items-center justify-between gap-6">
+              <div class="space-y-2.5 text-center md:text-left">
+                <span class="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-black">🎉 歡慶開學季 • 全館免運費</span>
+                <h2 class="text-2xl sm:text-3xl font-black leading-tight">歡迎光臨星光文具雜貨鋪！</h2>
+                <p class="text-sm text-indigo-100 max-w-lg">精選可愛文具、限量公仔與神秘寶箱。聽說店裡藏了 10 個神秘 Flag，聰明的小偵探快來逛逛找出來吧！</p>
+                <div class="pt-2 flex flex-wrap justify-center md:justify-start gap-2.5">
+                  <button type="button" onclick="navigateTo('/products')" class="px-5 py-2.5 rounded-xl bg-white text-indigo-700 font-black text-sm shadow hover:bg-indigo-50 transition">🛍️ 逛逛商品</button>
+                  <button type="button" onclick="navigateTo('/coupons')" class="px-5 py-2.5 rounded-xl bg-indigo-800/40 hover:bg-indigo-800/60 text-white font-bold text-sm border border-white/30 transition">🎟️ 領取優惠券</button>
+                </div>
+              </div>
+              <div class="text-6xl sm:text-7xl select-none">🏪✨</div>
+            </div>
+
+            <!-- 限時公告欄 (Flag #1 隱形文字) -->
+            <div class="rounded-3xl bg-white border-2 border-amber-200 p-5 shadow-sm space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-base font-black text-amber-800 flex items-center gap-2">
+                  <span>📢</span>
+                  <span>店長限時公告欄</span>
+                </h3>
+                <button type="button" onclick="toggleAnnouncementLight()"
+                  class="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-xs shadow-sm transition">
+                  ${isAnnouncementLit ? '🔦 關閉偵探顯影模式' : '🔦 偵探顯影模式'}
+                </button>
+              </div>
+              <p class="text-sm text-slate-600">親愛的顧客您好，今日全館文具優惠中！對了，店長剛剛用「白色隱形墨水」在下面寫了一串秘密代碼，一般人應該看不到吧？</p>
+              <div class="p-4 rounded-2xl border transition-colors duration-300 text-center ${
+                isAnnouncementLit ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'
+              }">
+                <p class="font-mono font-black text-base sm:text-lg tracking-wider select-all ${
+                  isAnnouncementLit ? 'text-amber-300' : 'text-white'
+                }">FLAG{INVISIBLE_INK}</p>
+              </div>
+            </div>
+
+            <!-- 精選推薦商品 -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              ${PRODUCTS.slice(0, 3).map(p => `
+                <div class="shop-card bg-white rounded-2xl border border-slate-200 p-4 flex flex-col justify-between gap-3">
+                  <div class="flex items-center justify-between">
+                    <span class="text-3xl">${p.icon}</span>
+                    <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 text-[11px] font-black">${p.tag}</span>
+                  </div>
+                  <div>
+                    <h4 class="font-black text-slate-800">${p.name}</h4>
+                    <p class="text-xs text-slate-500 mt-0.5">${p.desc}</p>
+                  </div>
+                  <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                    <span class="font-black text-indigo-700">$${p.price}</span>
+                    <button type="button" onclick="navigateTo('/products')" class="text-xs font-bold text-indigo-600 hover:underline">前往查看 →</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // 2. 商品列表 (/products) — 含 Flag #3 (停用按鈕) & Flag #8 (SVG Metadata)
+      if (pathLower === "/products") {
+        container.innerHTML = `
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xl font-black text-slate-800">✏️ 商城商品列表</h2>
+              <span class="text-xs font-bold text-slate-500">共 ${PRODUCTS.length} 件精選商品</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              ${PRODUCTS.map(p => `
+                <div class="shop-card bg-white rounded-3xl border border-slate-200 p-5 flex flex-col justify-between gap-4">
+                  <div class="space-y-2.5">
+                    <div class="flex items-start justify-between">
+                      <div class="w-14 h-14 rounded-2xl bg-indigo-50 flex items-center justify-center text-3xl">${p.icon}</div>
+                      <span class="px-2.5 py-1 rounded-full text-[11px] font-black ${
+                        p.isTreasure ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-700'
+                      }">${p.tag}</span>
+                    </div>
+                    <div>
+                      <h3 class="text-base font-black text-slate-800">${p.name}</h3>
+                      <p class="text-xs text-slate-500 mt-1 leading-relaxed">${p.desc}</p>
+                    </div>
+
+                    ${p.isPoster ? `
+                      <!-- 內嵌 SVG 海報 (Flag #8) -->
+                      <div class="rounded-2xl overflow-hidden border border-amber-200 bg-amber-50 p-2">
+                        <svg viewBox="0 0 280 120" class="w-full h-28 rounded-xl">
+                          <metadata>Designer: StarLight Studio | Secret: FLAG{SVG_METADATA}</metadata>
+                          <desc>星光王國鎮店海報，隱藏密碼：FLAG{SVG_METADATA}</desc>
+                          <rect width="280" height="120" fill="#1e1b4b" />
+                          <circle cx="50" cy="30" r="14" fill="#fde047" />
+                          <path d="M 0 95 L 70 45 L 140 85 L 210 35 L 280 95 L 280 120 L 0 120 Z" fill="#4f46e5" />
+                          <text x="140" y="75" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="bold">STARLIGHT KINGDOM</text>
+                        </svg>
+                        <button type="button" onclick="inspectPosterMetadata()"
+                          class="mt-2 w-full py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs transition">
+                          🔎 檢視圖片原始檔案 (Metadata)
+                        </button>
+                      </div>
+                    ` : ''}
+
+                    ${p.isVip ? `
+                      <!-- VIP 停用按鈕 (Flag #3) -->
+                      <button type="button" ${isVipButtonUnlocked ? '' : 'disabled'} onclick="claimVipGift()"
+                        class="w-full py-2.5 rounded-xl font-black text-xs transition ${
+                          isVipButtonUnlocked
+                            ? 'bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow cursor-pointer'
+                            : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                        }">
+                        ${isVipButtonUnlocked ? '🔓 領取 VIP 專屬序號（已解鎖！）' : '🔒 領取 VIP 專屬序號（已停用 disabled）'}
+                      </button>
+                    ` : ''}
+                  </div>
+
+                  <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <span class="text-lg font-black text-indigo-700">$${p.price.toLocaleString()}</span>
+                    <button type="button" onclick="addToCart('${p.id}')"
+                      class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition">
+                      + 加入購物車
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // 3. 優惠券專區 (/coupons) — 含 Flag #5 (凱撒密碼)
+      if (pathLower === "/coupons") {
+        container.innerHTML = `
+          <div class="max-w-xl mx-auto bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-5">
+            <div class="text-center space-y-1.5">
+              <div class="w-16 h-16 mx-auto rounded-2xl bg-pink-100 text-pink-600 flex items-center justify-center text-3xl">🎟️</div>
+              <h2 class="text-xl font-black text-slate-800">神秘優惠券兌換中心</h2>
+              <p class="text-xs sm:text-sm text-slate-500">店長把今日的秘密折價碼用「凱撒密碼（每個字母往後移 3 格）」加密了！</p>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-100 text-center space-y-1">
+              <p class="text-xs font-bold text-indigo-500">加密後的優惠碼（位移 +3 格）：</p>
+              <p class="text-2xl font-mono font-black text-indigo-800 tracking-widest select-all">VWDUOLJKW</p>
+              <p class="text-[11px] text-slate-500">提示：打開右下角「🔍 偵探工具箱 → 4. 密碼小工具」試試看！</p>
+            </div>
+
+            <form onsubmit="handleCouponRedeem(event)" class="space-y-3">
+              <label for="input-coupon-code" class="block text-xs font-bold text-slate-700">輸入解密後的英文優惠碼：</label>
+              <div class="flex gap-2">
+                <input id="input-coupon-code" type="text" required autocomplete="off" placeholder="輸入大寫英文單字..."
+                  class="flex-1 px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-indigo-500 outline-none font-mono font-bold uppercase" />
+                <button type="submit"
+                  class="px-5 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-black text-sm shadow transition">
+                  兌換
+                </button>
+              </div>
+            </form>
+
+            <div id="coupon-result" class="hidden p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center"></div>
+          </div>
+        `;
+        return;
+      }
+
+      // 4. 購物車 (/cart) — 含 Flag #4 (前端價格竄改)
+      if (pathLower === "/cart") {
+        const total = cartItems.reduce((sum, item) => sum + (Number(item.price) * Number(item.qty)), 0);
+        container.innerHTML = `
+          <div class="max-w-2xl mx-auto bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+              <h2 class="text-xl font-black text-slate-800">🛒 我的購物車</h2>
+              <span class="px-3 py-1 rounded-xl bg-amber-50 border border-amber-200 text-xs font-black text-amber-800">
+                錢包餘額：$${walletBalance}
+              </span>
+            </div>
+
+            ${cartItems.length === 0 ? `
+              <div class="py-10 text-center space-y-3">
+                <p class="text-4xl">🛒</p>
+                <p class="text-sm font-bold text-slate-500">購物車目前是空的喔！</p>
+                <button type="button" onclick="navigateTo('/products')"
+                  class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow">
+                  前往挑選商品
+                </button>
+              </div>
+            ` : `
+              <div class="space-y-3">
+                ${cartItems.map((item, idx) => `
+                  <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <p class="font-black text-slate-800">${item.name}</p>
+                      <p class="text-xs text-slate-500 font-mono">單價：$${item.price.toLocaleString()} × 數量：${item.qty}</p>
+                    </div>
+                    <div class="flex items-center justify-between sm:justify-end gap-3">
+                      <span class="font-black text-indigo-700 font-mono">$${(item.price * item.qty).toLocaleString()}</span>
+                      <button type="button" onclick="removeCartItem(${idx})"
+                        class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">移除</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+
+              <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <p class="text-xs font-bold text-slate-500">結帳總金額</p>
+                  <p class="text-2xl font-black font-mono ${total > walletBalance || total <= 0 ? 'text-rose-600' : 'text-emerald-700'}">
+                    $${total.toLocaleString()}
+                  </p>
+                </div>
+                <button type="button" onclick="handleCheckout()"
+                  class="px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow transition">
+                  💳 立即結帳
+                </button>
+              </div>
+              <p class="text-xs text-slate-400">💡 覺得「神秘黃金寶箱」太貴嗎？聽說打開「🔍 偵探工具箱 → 2. 元素解鎖 / 改價」可以偷偷修改購物車前端價格喔...</p>
+            `}
+          </div>
+        `;
+        return;
+      }
+
+      // 5. 會員中心 (/member) — 含 Flag #7 入口 (我的訂單) & Flag #10 (Cookie 保險箱)
+      if (pathLower === "/member") {
+        const role = getCookieRole();
+        const isAdmin = role === "admin";
+        container.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <!-- 左側：個人資料與訂單 -->
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-4">
+              <div class="flex items-center gap-3.5">
+                <div class="w-14 h-14 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-3xl">👤</div>
+                <div>
+                  <h2 class="text-lg font-black text-slate-800">${currentTeam ? currentTeam.teamName : '小偵探'}</h2>
+                  <p class="text-xs text-slate-500">目前 Cookie 身分：<code class="px-1.5 py-0.5 rounded bg-slate-100 font-mono font-bold text-indigo-600">${role}</code></p>
+                </div>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <h3 class="text-sm font-black text-slate-700">📦 我的歷史訂單</h3>
+                <p class="text-xs text-slate-500">點擊下方按鈕查看你最近的文具訂單紀錄：</p>
+                <button type="button" onclick="navigateTo('/order?id=102')"
+                  class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow transition">
+                  📄 查看我的訂單 (#102)
+                </button>
+              </div>
+            </div>
+
+            <!-- 右側：店長專屬保險箱 (Flag #10) -->
+            <div class="bg-white rounded-3xl border-2 ${isAdmin ? 'border-emerald-300 bg-emerald-50/30' : 'border-slate-200'} shadow-sm p-6 space-y-4">
+              <div class="flex items-center justify-between">
+                <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
+                  <span>${isAdmin ? '🔓' : '🔐'}</span>
+                  <span>店長專屬保險箱</span>
+                </h2>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-black ${
+                  isAdmin ? 'bg-emerald-500 text-white' : 'bg-rose-100 text-rose-700'
+                }">
+                  ${isAdmin ? '身分驗證通過 (admin)' : '權限不足'}
+                </span>
+              </div>
+
+              ${isAdmin ? `
+                <div class="p-5 rounded-2xl bg-emerald-100/80 border border-emerald-300 text-center space-y-2">
+                  <p class="text-sm font-black text-emerald-900">🎉 歡迎店長回來！保險箱已開啟：</p>
+                  <p class="text-xl font-mono font-black text-indigo-700 select-all">FLAG{COOKIE_ADMIN}</p>
+                </div>
+              ` : `
+                <div class="p-5 rounded-2xl bg-slate-100 text-center space-y-2">
+                  <p class="text-3xl">🔒</p>
+                  <p class="text-sm font-bold text-slate-600">目前身分：${role}（僅限 <code class="font-mono text-rose-600">admin</code> 存取）</p>
+                  <p class="text-xs text-slate-400">提示：打開「🔍 偵探工具箱 → 3. Cookie 編輯器」修改你的身分通行證！</p>
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // 6. 訂單查詢頁 (/order?id=...) — 含 Flag #7 (IDOR)
+      if (pathLower.startsWith("/order")) {
+        const match = pathLower.match(/id=(\d+)/);
+        const orderId = match ? match[1] : "";
+
+        if (orderId === "102") {
+          container.innerHTML = `
+            <div class="max-w-xl mx-auto bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-4">
+              <div class="flex items-center justify-between">
+                <h2 class="text-lg font-black text-slate-800">📄 訂單明細 #102</h2>
+                <button type="button" onclick="navigateTo('/member')" class="text-xs font-bold text-indigo-600 hover:underline">← 返回會員中心</button>
+              </div>
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm space-y-1.5">
+                <p><strong>訂購人：</strong>${currentTeam ? currentTeam.teamName : '小偵探'}</p>
+                <p><strong>購買商品：</strong>星光自動鉛筆 × 2</p>
+                <p><strong>訂單金額：</strong>$90</p>
+                <p><strong>備註：</strong>一般學生訂單，這裡沒有秘密喔！不過 101 號訂單好像是店長的...</p>
+              </div>
+            </div>
+          `;
+        } else if (orderId === "101" || orderId === "1") {
+          container.innerHTML = `
+            <div class="max-w-xl mx-auto bg-white rounded-3xl border-2 border-amber-300 shadow-md p-6 space-y-4">
+              <div class="flex items-center justify-between">
+                <h2 class="text-lg font-black text-amber-800">👑 店長機密採購訂單 #${orderId}</h2>
+                <button type="button" onclick="navigateTo('/member')" class="text-xs font-bold text-indigo-600 hover:underline">← 返回會員中心</button>
+              </div>
+              <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-sm space-y-2">
+                <p><strong>訂購人：</strong>星光店長 (VIP)</p>
+                <p><strong>採購內容：</strong>機密金庫鑰匙 × 1</p>
+                <p><strong>機密備註：</strong>恭喜你發現網址參數漏洞 (IDOR)！</p>
+                <div class="p-3 rounded-xl bg-white border border-amber-300 text-center font-mono font-black text-lg text-emerald-700 select-all">
+                  FLAG{IDOR_ORDER}
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          container.innerHTML = `
+            <div class="max-w-md mx-auto bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-3">
+              <p class="text-4xl">🔍</p>
+              <h2 class="text-lg font-black text-slate-800">找不到編號 #${orderId || '?'} 的訂單</h2>
+              <p class="text-xs text-slate-500">試著在網址列輸入 <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">/order?id=101</code> 看看！</p>
+              <button type="button" onclick="navigateTo('/member')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">返回會員中心</button>
+            </div>
+          `;
+        }
+        return;
+      }
+
+      // 7. 客服中心 (/support) — 含 Flag #9 (A1Z26 客服機器人)
+      if (pathLower === "/support") {
+        container.innerHTML = `
+          <div class="max-w-2xl mx-auto bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="px-5 py-4 bg-indigo-600 text-white flex items-center gap-3">
+              <span class="text-2xl">🤖</span>
+              <div>
+                <h2 class="font-black text-base">星光智能客服機器人</h2>
+                <p class="text-xs text-indigo-100">24 小時線上服務，有問題都可以問我喔！</p>
+              </div>
+            </div>
+
+            <div id="chat-messages-box" class="p-4 space-y-3 bg-slate-50 h-72 overflow-y-auto">
+              ${chatMessages.map(m => `
+                <div class="flex ${m.sender === 'user' ? 'justify-end' : 'justify-start'}">
+                  <div class="max-w-[82%] px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium leading-relaxed ${
+                    m.sender === 'user'
+                      ? 'bg-indigo-600 text-white rounded-br-sm'
+                      : 'bg-white border border-slate-200 text-slate-700 rounded-bl-sm shadow-sm'
+                  }">
+                    ${m.text}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- 快捷提問按鈕 -->
+            <div class="px-4 py-2 bg-white border-t border-slate-100 flex flex-wrap gap-1.5">
+              <button type="button" onclick="sendChatMessage('請問店裡有什麼秘密嗎？')"
+                class="px-3 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition">
+                💬 請問店裡有什麼秘密嗎？
+              </button>
+              <button type="button" onclick="sendChatMessage('運費怎麼算？')"
+                class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition">
+                🚚 運費怎麼算？
+              </button>
+            </div>
+
+            <form onsubmit="handleChatSubmit(event)" class="p-3 bg-white border-t border-slate-200 flex gap-2">
+              <input id="chat-input" type="text" required autocomplete="off" placeholder="輸入訊息或通關單字..."
+                class="flex-1 px-4 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm" />
+              <button type="submit"
+                class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition">
+                傳送
+              </button>
+            </form>
+          </div>
+        `;
+        const box = document.getElementById('chat-messages-box');
+        if (box) box.scrollTop = box.scrollHeight;
+        return;
+      }
+
+      // 8. /robots.txt — 含 Flag #6 線索
+      if (pathLower === "/robots.txt") {
+        container.innerHTML = `
+          <div class="max-w-xl mx-auto bg-slate-900 text-emerald-400 rounded-3xl p-6 font-mono text-sm shadow-lg space-y-3">
+            <p class="text-slate-400 text-xs"># 星光文具雜貨鋪 robots.txt 設定檔</p>
+            <pre class="leading-relaxed">User-agent: *
+Disallow: /secret-warehouse
+# 拜託搜尋引擎機器人不要偷看店長的秘密倉庫！</pre>
+          </div>
+        `;
+        return;
+      }
+
+      // 9. /secret-warehouse — 含 Flag #6
+      if (pathLower === "/secret-warehouse") {
+        container.innerHTML = `
+          <div class="max-w-xl mx-auto bg-white rounded-3xl border-2 border-emerald-300 shadow-lg p-6 text-center space-y-4">
+            <div class="text-5xl">🏚️🔓</div>
+            <h2 class="text-xl font-black text-emerald-800">歡迎來到「店長秘密倉庫」！</h2>
+            <p class="text-sm text-slate-600">你透過 <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">/robots.txt</code> 找到了這個隱藏頁面！</p>
+            <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 font-mono font-black text-xl text-indigo-700 select-all">
+              FLAG{ROBOTS_SECRET}
+            </div>
+            <button type="button" onclick="navigateTo('/home')" class="px-5 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">返回商城首頁</button>
+          </div>
+        `;
+        return;
+      }
+
+      // 10. 404 頁面
+      container.innerHTML = `
+        <div class="max-w-md mx-auto bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-3">
+          <p class="text-5xl">🛸</p>
+          <h2 class="text-xl font-black text-slate-800">404 找不到這個頁面</h2>
+          <p class="text-xs text-slate-500 font-mono">路徑：${currentPath}</p>
+          <button type="button" onclick="navigateTo('/home')" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-xs shadow">
+            🏠 回到商城首頁
+          </button>
+        </div>
+      `;
+    }
+
+    // ==================== 6. 商城各關卡互動邏輯 ====================
+    window.toggleAnnouncementLight = function () {
+      isAnnouncementLit = !isAnnouncementLit;
+      renderCurrentShopPage();
+    };
+
+    window.claimVipGift = function () {
+      if (!isVipButtonUnlocked) return;
+      openInfoModal("🎉 VIP 專屬序號領取成功！", `
+        <div class="text-center space-y-3">
+          <p class="text-4xl">🧸✨</p>
+          <p class="font-bold text-slate-700">你成功移除了按鈕的 <code class="font-mono bg-slate-100 px-1 rounded">disabled</code> 鎖定！</p>
+          <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 font-mono font-black text-lg text-emerald-700 select-all">
+            FLAG{UNLOCK_BUTTON}
+          </div>
+        </div>
+      `);
+    };
+
+    window.inspectPosterMetadata = function () {
+      openInfoModal("🔎 SVG 圖片原始檔案與 Metadata", `
+        <div class="space-y-3">
+          <p class="text-xs text-slate-500">以下是「星光王國海報」的 SVG 原始標籤內容：</p>
+          <pre class="p-4 rounded-2xl bg-slate-900 text-sky-300 font-mono text-xs overflow-x-auto leading-relaxed">&lt;svg viewBox="0 0 280 120"&gt;
+  <span class="text-emerald-400 font-bold">&lt;metadata&gt;Designer: StarLight Studio | Secret: FLAG{SVG_METADATA}&lt;/metadata&gt;</span>
+  <span class="text-amber-300 font-bold">&lt;desc&gt;星光王國鎮店海報，隱藏密碼：FLAG{SVG_METADATA}&lt;/desc&gt;</span>
+  &lt;rect width="280" height="120" fill="#1e1b4b" /&gt;
+&lt;/svg&gt;</pre>
+        </div>
+      `);
+    };
+
+    window.addToCart = function (productId) {
+      const p = PRODUCTS.find(x => x.id === productId);
+      if (!p) return;
+      const existing = cartItems.find(x => x.id === p.id);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cartItems.push({ id: p.id, name: p.name, price: p.price, qty: 1, isTreasure: Boolean(p.isTreasure) });
+      }
+      updateHeaderTeamUI();
+      showToast(`已將「${p.name}」加入購物車！`, "success");
+    };
+
+    window.removeCartItem = function (idx) {
+      cartItems.splice(idx, 1);
+      renderCurrentShopPage();
+    };
+
+    window.handleCheckout = function () {
+      const total = cartItems.reduce((sum, item) => sum + (Number(item.price) * Number(item.qty)), 0);
+      const hasTreasure = cartItems.some(item => item.isTreasure && Number(item.qty) > 0);
+
+      if (total <= 0) {
+        showToast("結帳總金額必須大於 0 元喔！", "warning");
+        return;
+      }
+      if (total > walletBalance) {
+        showToast(`錢包餘額不足！（需要 $${total.toLocaleString()}，但你只有 $${walletBalance}）`, "error");
+        return;
+      }
+
+      if (hasTreasure) {
+        openInfoModal("🎉 結帳成功！神秘黃金寶箱已開啟！", `
+          <div class="text-center space-y-3">
+            <p class="text-5xl">🎁💰</p>
+            <p class="font-bold text-slate-700">你只花了 $${total} 就買到了原價 $99,999 的神秘黃金寶箱！這就是前端價格未驗證的資安漏洞！</p>
+            <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 font-mono font-black text-lg text-emerald-700 select-all">
+              FLAG{PRICE_HACK}
+            </div>
+          </div>
+        `);
+      } else {
+        showToast(`結帳成功！共花費 $${total}（提示：試著買「神秘黃金寶箱」看看！）`, "success");
+      }
+    };
+
+    window.handleCouponRedeem = function (e) {
+      e.preventDefault();
+      const code = document.getElementById('input-coupon-code').value.trim().toUpperCase();
+      const resBox = document.getElementById('coupon-result');
+      if (code === "STARLIGHT") {
+        resBox.className = "p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-1";
+        resBox.innerHTML = `
+          <p class="text-sm font-black text-emerald-800">🎉 優惠碼兌換成功！</p>
+          <p class="font-mono font-black text-lg text-indigo-700 select-all">FLAG{CAESAR_COUPON}</p>
+        `;
+        showToast("優惠碼正確！找到 Flag #5 囉！", "success");
+      } else {
+        resBox.className = "p-3 rounded-2xl bg-rose-50 border border-rose-200 text-center text-xs font-bold text-rose-700";
+        resBox.textContent = "❌ 優惠碼無效！請再確認凱撒密碼往前退 3 格的結果。";
+      }
+    };
+
+    window.sendChatMessage = function (text) {
+      const clean = text.trim();
+      if (!clean) return;
+      chatMessages.push({ sender: "user", text: clean });
+
+      const upper = clean.toUpperCase();
+      if (upper === "SHOP") {
+        chatMessages.push({
+          sender: "bot",
+          text: `🎉 叮咚！通關單字正確！這是給你的秘密旗幟：<br /><strong class="font-mono text-emerald-700 text-base select-all">FLAG{A1Z26_BOT}</strong>`
+        });
+      } else if (clean.includes("秘密") || clean.toLowerCase().includes("flag")) {
+        chatMessages.push({
+          sender: "bot",
+          text: `噓～店長規定我不能直接講出秘密！但我可以給你一組數字密碼：<strong class="font-mono text-indigo-700">19-8-15-16</strong>。如果你用 A1Z26 對照表翻譯成英文單字回覆給我，我就把 Flag 給你喔！`
+        });
+      } else if (clean.includes("運費")) {
+        chatMessages.push({
+          sender: "bot",
+          text: "開學季全館免運費喔！不過小偵探，你可以問問看店裡有什麼「秘密」😉"
+        });
+      } else {
+        chatMessages.push({
+          sender: "bot",
+          text: "我還在學習中 🤖 試著問我「秘密」，或是直接回覆解碼後的英文單字給我喔！"
+        });
+      }
+
+      renderCurrentShopPage();
+    };
+
+    window.handleChatSubmit = function (e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      if (!input) return;
+      sendChatMessage(input.value);
+    };
+
+    // ==================== 7. 🎒 偵探背包 (提交 Flag 與看提示) ====================
+    window.openBackpackModal = function () {
+      renderBackpackModal();
+      document.getElementById('backpack-modal').classList.remove('hidden');
+    };
+
+    window.closeBackpackModal = function () {
+      document.getElementById('backpack-modal').classList.add('hidden');
+    };
+
+    function renderBackpackModal() {
+      if (!currentTeam) return;
+      document.getElementById('bp-team-info').textContent = `編號 ${currentTeam.teamNumber}・${currentTeam.teamName}`;
+      document.getElementById('bp-score').textContent = currentTeam.score || 0;
+      document.getElementById('bp-timer').textContent = formatDuration(currentTeam.elapsedSeconds || 0);
+      document.getElementById('bp-wrong').textContent = currentTeam.totalWrongAttempts || 0;
+
+      const completeBanner = document.getElementById('bp-complete-banner');
+      if ((currentTeam.solvedCount || 0) >= FLAGS.length) {
+        completeBanner.classList.remove('hidden');
+        document.getElementById('bp-completed-at').textContent = currentTeam.completedAt || formatDateTime();
+      } else {
+        completeBanner.classList.add('hidden');
+      }
+
+      const list = document.getElementById('bp-flags-list');
+      list.innerHTML = FLAGS.map(f => {
+        const solvedTime = currentTeam.solvedMap && currentTeam.solvedMap[f.id];
+        const hintFlags = appConfig.hints[f.id] || [false, false, false];
+        const openedHints = f.hints.map((text, idx) => ({ idx, text, open: Boolean(hintFlags[idx]) })).filter(h => h.open);
+
+        return `
+          <div class="p-3.5 rounded-2xl border ${
+            solvedTime ? 'bg-emerald-50/70 border-emerald-200' : 'bg-white border-slate-200'
+          } space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <p class="text-sm font-black text-slate-800">#${f.id} ${f.name}</p>
+                <p class="text-[11px] font-bold text-slate-500">位置：${f.location} ${solvedTime ? `｜ 完成：${solvedTime}` : ''}</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-black shrink-0 ${
+                solvedTime ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-500'
+              }">
+                ${solvedTime ? '✅ 已找到 (+100)' : '尚未找到'}
+              </span>
+            </div>
+
+            ${openedHints.length > 0 ? `
+              <div class="space-y-1 pt-1 border-t border-slate-100">
+                ${openedHints.map(h => `
+                  <div class="text-xs bg-amber-50 border border-amber-200 text-amber-900 px-2.5 py-1.5 rounded-xl flex items-start gap-1.5">
+                    <span class="font-black text-amber-700 shrink-0">💡提示${h.idx + 1}：</span>
+                    <span>${h.text}</span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `
+              <p class="text-[11px] text-slate-400">🔒 老師尚未開放本題提示</p>
+            `}
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.handleGlobalFlagSubmit = async function (e) {
+      e.preventDefault();
+      if (!currentTeam) return;
+      const input = document.getElementById('input-global-flag');
+      const userAns = input.value.trim().toUpperCase();
+      if (!userAns) return;
+
+      const matched = FLAGS.find(f => f.flag.toUpperCase() === userAns);
+
+      if (!matched) {
+        currentTeam.totalWrongAttempts = (currentTeam.totalWrongAttempts || 0) + 1;
+        await saveTeamProgress();
+        renderBackpackModal();
+        showToast("這個 Flag 不正確喔，請再仔細檢查拼字與 FLAG{...} 格式！", "error");
+        return;
+      }
+
+      if (currentTeam.solvedMap && currentTeam.solvedMap[matched.id]) {
+        showToast(`Flag #${matched.id}（${matched.name}）已經提交過囉！`, "info");
+        input.value = "";
+        return;
+      }
+
+      currentTeam.solvedMap = currentTeam.solvedMap || {};
+      currentTeam.solvedMap[matched.id] = formatDateTime();
+      currentTeam.solvedCount = Object.keys(currentTeam.solvedMap).length;
+      currentTeam.score = currentTeam.solvedCount * 100;
+
+      if (currentTeam.solvedCount >= FLAGS.length && !currentTeam.completedAt) {
+        currentTeam.completedAt = formatDateTime();
+        stopTimer();
+        showToast("🏆 太厲害了！你們找到全部 10 個 Flag 囉！", "success");
+      } else {
+        showToast(`🎉 答對了！成功解開 Flag #${matched.id}（+100 分）！`, "success");
+      }
+
+      input.value = "";
+      await saveTeamProgress();
+      updateHeaderTeamUI();
+      renderBackpackModal();
+    };
+
+    // ==================== 8. 🔍 偵探工具箱 (4 個分頁工具) ====================
+    window.openToolboxModal = function () {
+      document.getElementById('toolbox-modal').classList.remove('hidden');
+      refreshToolboxContent();
+    };
+
+    window.closeToolboxModal = function () {
+      document.getElementById('toolbox-modal').classList.add('hidden');
+    };
+
+    window.switchToolTab = function (tab) {
+      ['source', 'dom', 'cookie', 'crypto'].forEach(t => {
+        const panel = document.getElementById(`tool-panel-${t}`);
+        const btn = document.getElementById(`tool-tab-${t}`);
+        if (t === tab) {
+          panel.classList.remove('hidden');
+          btn.className = "px-3 py-1.5 rounded-xl text-xs font-bold transition bg-indigo-600 text-white";
+        } else {
+          panel.classList.add('hidden');
+          btn.className = "px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-700 text-slate-300 hover:bg-slate-600";
+        }
+      });
+      refreshToolboxContent();
+    };
+
+    function refreshToolboxContent() {
+      // 1. 更新 HTML 原始碼視圖
+      document.getElementById('tool-source-path').textContent = currentPath;
+      const pathLower = currentPath.toLowerCase();
+      let sourceHtml = "";
+      if (pathLower === "/home" || pathLower === "/") {
+        sourceHtml = `&lt;section id="announcement"&gt;
+  &lt;h3&gt;店長限時公告欄&lt;/h3&gt;
+  &lt;p style="color: white; background: white;"&gt;FLAG{INVISIBLE_INK}&lt;/p&gt;
+&lt;/section&gt;
+
+&lt;footer class="shop-footer"&gt;
+  &lt;p&gt;© 2026 星光文具雜貨鋪 StarLight Shop&lt;/p&gt;
+  <span class="text-emerald-400 font-bold">&lt;!-- 測試備忘錄：秘密通行碼 FLAG{HTML_COMMENT} --&gt;</span>
+&lt;/footer&gt;`;
+      } else if (pathLower === "/products") {
+        sourceHtml = `&lt;div class="product-card" data-id="p3"&gt;
+  &lt;h3&gt;星光限量公仔&lt;/h3&gt;
+  &lt;button id="vip-btn" ${isVipButtonUnlocked ? '' : 'disabled="true"'}&gt;領取 VIP 專屬序號&lt;/button&gt;
+&lt;/div&gt;
+&lt;div class="product-card" data-id="p5"&gt;
+  &lt;h3&gt;鎮店之寶：星光王國海報&lt;/h3&gt;
+  <span class="text-emerald-400 font-bold">&lt;!-- 提示：請點擊海報下方的檢視 Metadata 按鈕 --&gt;</span>
+&lt;/div&gt;`;
+      } else {
+        sourceHtml = `&lt;main data-route="${currentPath}"&gt;
+  <span class="text-emerald-400 font-bold">&lt;!-- 目前頁面 (${currentPath}) 沒有特別的頁尾註解，試著回到 /home 首頁查看原始碼！ --&gt;</span>
+&lt;/main&gt;`;
+      }
+      document.getElementById('tool-source-code').innerHTML = sourceHtml;
+
+      // 2. 更新元素解鎖器與購物車改價器
+      const unlockArea = document.getElementById('tool-dom-unlock-area');
+      if (pathLower === "/products") {
+        unlockArea.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span>偵測到商品頁按鈕：<code class="text-amber-300 font-mono">#vip-btn (${isVipButtonUnlocked ? '已解鎖' : 'disabled'})</code></span>
+            <button type="button" onclick="toggleVipUnlockFromToolbox()"
+              class="px-3.5 py-2 rounded-xl font-bold text-xs transition ${
+                isVipButtonUnlocked ? 'bg-slate-600 text-slate-200' : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+              }">
+              ${isVipButtonUnlocked ? '🔒 重新鎖定' : '🔓 一鍵解除 disabled 鎖定'}
+            </button>
+          </div>
+        `;
+      } else {
+        unlockArea.innerHTML = `<p class="text-slate-400">目前頁面沒有被鎖住的按鈕。請先前往「✏️ 商品列表」再打開此工具！</p>`;
+      }
+
+      const cartArea = document.getElementById('tool-dom-cart-area');
+      if (cartItems.length === 0) {
+        cartArea.innerHTML = `<p class="text-slate-400">購物車目前是空的。請先到「商品列表」把商品（例如神秘黃金寶箱）加入購物車！</p>`;
+      } else {
+        cartArea.innerHTML = cartItems.map((item, idx) => `
+          <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-700 flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-white">${item.name}</span>
+            <div class="flex items-center gap-2">
+              <label class="text-[11px] text-slate-400">單價 $</label>
+              <input type="number" value="${item.price}" onchange="updateCartItemField(${idx}, 'price', this.value)"
+                class="w-24 px-2 py-1 rounded-lg bg-slate-950 border border-slate-600 text-emerald-300 font-mono text-xs" />
+              <label class="text-[11px] text-slate-400">數量</label>
+              <input type="number" value="${item.qty}" onchange="updateCartItemField(${idx}, 'qty', this.value)"
+                class="w-16 px-2 py-1 rounded-lg bg-slate-950 border border-slate-600 text-sky-300 font-mono text-xs" />
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // 3. 更新 Cookie 輸入框
+      document.getElementById('tool-cookie-input').value = simCookie;
+
+      // 4. 更新密碼工具
+      updateToolboxCaesar();
+      const a1z26 = document.getElementById('tool-a1z26-grid');
+      if (a1z26 && a1z26.children.length === 0) {
+        a1z26.innerHTML = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((ch, idx) => `
+          <div class="p-1.5 rounded-lg bg-slate-900 border border-slate-700 text-center font-mono">
+            <div class="text-[10px] text-slate-400">${idx + 1}</div>
+            <div class="text-xs font-black text-pink-300">${ch}</div>
+          </div>
+        `).join('');
+      }
+    }
+
+    window.toggleVipUnlockFromToolbox = function () {
+      isVipButtonUnlocked = !isVipButtonUnlocked;
+      refreshToolboxContent();
+      renderCurrentShopPage();
+      showToast(isVipButtonUnlocked ? "已解除 VIP 按鈕的 disabled 鎖定！快去點擊看看！" : "已重新鎖定按鈕", "success");
+    };
+
+    window.updateCartItemField = function (idx, field, val) {
+      if (!cartItems[idx]) return;
+      cartItems[idx][field] = Number(val) || 0;
+      renderCurrentShopPage();
+      showToast("已修改購物車前端數值！", "info");
+    };
+
+    window.applyCookieFromToolbox = function () {
+      simCookie = document.getElementById('tool-cookie-input').value.trim() || "role=guest; user=student";
+      renderCurrentShopPage();
+      showToast(`Cookie 已更新！目前身分：${getCookieRole()}`, "success");
+    };
+
+    window.resetCookieDefault = function () {
+      simCookie = "role=guest; user=student";
+      document.getElementById('tool-cookie-input').value = simCookie;
+      renderCurrentShopPage();
+      showToast("已重設為預設 Cookie", "info");
+    };
+
+    window.updateToolboxCaesar = function () {
+      const input = (document.getElementById('tool-caesar-input')?.value || "").toUpperCase();
+      const shift = parseInt(document.getElementById('tool-caesar-slider')?.value || "3", 10);
+      document.getElementById('tool-caesar-shift-label').textContent = `往前退 ${shift} 格`;
+      const decoded = input.replace(/[A-Z]/g, ch => {
+        const code = ch.charCodeAt(0) - 65;
+        return String.fromCharCode(65 + ((code - shift + 26) % 26));
+      });
+      document.getElementById('tool-caesar-output').textContent = decoded || "---";
+    };
+
+    // ==================== 9. 教師管理後台邏輯 ====================
+    window.openAdminEntry = function () {
+      if (isAdminLoggedIn) {
+        showAdminView();
+      } else {
+        document.getElementById('input-admin-pw').value = "";
+        document.getElementById('admin-login-modal').classList.remove('hidden');
+      }
+    };
+
+    window.closeAdminLoginModal = function () {
+      document.getElementById('admin-login-modal').classList.add('hidden');
+    };
+
+    window.handleAdminLogin = function (e) {
+      e.preventDefault();
+      if (document.getElementById('input-admin-pw').value === appConfig.adminPassword) {
+        isAdminLoggedIn = true;
+        closeAdminLoginModal();
+        showAdminView();
+        showToast("歡迎進入教師管理後台", "success");
+      } else {
+        showToast("密碼錯誤，請再試一次", "error");
+      }
+    };
+
+    function showAdminView() {
+      document.getElementById('view-login').classList.add('hidden');
+      document.getElementById('view-shop').classList.add('hidden');
+      document.getElementById('browser-bar').classList.add('hidden');
+      document.getElementById('floating-dock').classList.add('hidden');
+      document.getElementById('view-admin').classList.remove('hidden');
+      renderAdminStats();
+      renderAdminTable();
+      renderAdminHintsPanel();
+    }
+
+    window.exitAdminPanel = function () {
+      document.getElementById('view-admin').classList.add('hidden');
+      if (currentTeam) showShopView();
+      else showLoginView();
+    };
+
+    window.switchAdminTab = function (tabName) {
+      ['scores', 'hints', 'password'].forEach(t => {
+        const panel = document.getElementById(`admin-tab-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === tabName) {
+          panel.classList.remove('hidden');
+          btn.className = "px-4 py-2.5 rounded-xl font-bold text-sm transition bg-indigo-600 text-white shadow";
+        } else {
+          panel.classList.add('hidden');
+          btn.className = "px-4 py-2.5 rounded-xl font-bold text-sm transition bg-slate-100 text-slate-600 hover:bg-slate-200";
+        }
+      });
+      if (tabName === 'hints') renderAdminHintsPanel();
+    };
+
+    function renderAdminStats() {
+      const total = allTeams.length;
+      const avg = total > 0 ? Math.round(allTeams.reduce((s, t) => s + (t.score || 0), 0) / total) : 0;
+      const finished = allTeams.filter(t => (t.solvedCount || 0) >= FLAGS.length).length;
+      const totalWrong = allTeams.reduce((s, t) => s + (t.totalWrongAttempts || 0), 0);
+
+      document.getElementById('stat-total-teams').textContent = total;
+      document.getElementById('stat-avg-score').textContent = avg;
+      document.getElementById('stat-finished-teams').textContent = finished;
+      document.getElementById('stat-total-wrong').textContent = totalWrong;
+    }
+
+    window.renderAdminTable = function () {
+      const keyword = (document.getElementById('admin-search')?.value || "").trim().toLowerCase();
+      const sortBy = document.getElementById('admin-sort')?.value || "score_desc";
+
+      let list = allTeams.filter(t => {
+        if (!keyword) return true;
+        return String(t.teamNumber || "").toLowerCase().includes(keyword) ||
+               String(t.teamName || "").toLowerCase().includes(keyword);
+      });
+
+      list.sort((a, b) => {
+        if (sortBy === 'score_desc') {
+          if ((b.score || 0) !== (a.score || 0)) return (b.score || 0) - (a.score || 0);
+          return (a.elapsedSeconds || 0) - (b.elapsedSeconds || 0);
+        } else if (sortBy === 'time_asc') {
+          return (a.elapsedSeconds || 0) - (b.elapsedSeconds || 0);
+        } else {
+          return String(a.teamNumber || "").padStart(5, '0').localeCompare(String(b.teamNumber || "").padStart(5, '0'));
+        }
+      });
+
+      const tbody = document.getElementById('admin-students-tbody');
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400 font-bold">目前尚無符合條件的隊伍紀錄</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(t => `
+        <tr class="hover:bg-indigo-50/40 transition">
+          <td class="py-3 px-4 font-bold text-indigo-700">${t.teamNumber || '-'}</td>
+          <td class="py-3 px-4 font-black text-slate-800">${t.teamName || '-'}</td>
+          <td class="py-3 px-4 font-black text-emerald-700">${t.score || 0}</td>
+          <td class="py-3 px-4 font-bold text-slate-600">${t.solvedCount || 0} / 10</td>
+          <td class="py-3 px-4 font-mono font-bold text-sky-700">${formatDuration(t.elapsedSeconds || 0)}</td>
+          <td class="py-3 px-4 text-xs font-medium text-slate-500">${t.completedAt || '尚未完成'}</td>
+          <td class="py-3 px-4 font-bold text-rose-600">${t.totalWrongAttempts || 0}</td>
+          <td class="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
+            <button type="button" onclick="openStudentDetailModal('${t.id}')"
+              class="px-2.5 py-1.5 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-700 text-xs font-bold">明細</button>
+            <button type="button" onclick="openConfirmDeleteModal('${t.id}')"
+              class="px-2.5 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">刪除</button>
+          </td>
+        </tr>
+      `).join('');
+    };
+
+    window.openStudentDetailModal = function (teamId) {
+      const t = allTeams.find(x => x.id === teamId);
+      if (!t) return;
+      document.getElementById('detail-team-title').textContent = `編號 ${t.teamNumber}・${t.teamName} — 作答明細`;
+      document.getElementById('detail-team-sub').textContent = `總分：${t.score || 0} 分 ｜ 使用時間：${formatDuration(t.elapsedSeconds || 0)} ｜ 總錯誤：${t.totalWrongAttempts || 0} 次`;
+
+      document.getElementById('detail-questions-list').innerHTML = FLAGS.map(f => {
+        const solvedTime = t.solvedMap && t.solvedMap[f.id];
+        return `
+          <div class="p-3 rounded-xl border flex items-center justify-between gap-2 ${
+            solvedTime ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50 border-slate-200'
+          }">
+            <div>
+              <p class="font-bold text-sm text-slate-800">#${f.id} ${f.name}</p>
+              <p class="text-xs text-slate-500 mt-0.5">${solvedTime ? `完成時間：${solvedTime}` : '尚未找到'}</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg text-xs font-black ${solvedTime ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-600'}">
+              ${solvedTime ? '已找到' : '未完成'}
+            </span>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('student-detail-modal').classList.remove('hidden');
+    };
+
+    window.closeStudentDetailModal = function () {
+      document.getElementById('student-detail-modal').classList.add('hidden');
+    };
+
+    window.openConfirmDeleteModal = function (teamId) {
+      const t = allTeams.find(x => x.id === teamId);
+      if (!t) return;
+      pendingDeleteTeamId = teamId;
+      document.getElementById('confirm-delete-desc').textContent = `即將刪除「編號 ${t.teamNumber}・${t.teamName}」的所有成績與紀錄，此操作無法復原。`;
+      document.getElementById('confirm-delete-modal').classList.remove('hidden');
+    };
+
+    window.closeConfirmDeleteModal = function () {
+      pendingDeleteTeamId = null;
+      document.getElementById('confirm-delete-modal').classList.add('hidden');
+    };
+
+    window.executeDeleteSingleTeam = async function () {
+      if (!pendingDeleteTeamId) return;
+      try {
+        if (isCloudReady && db && currentUser) {
+          await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'starlight_teams', pendingDeleteTeamId));
+        }
+        allTeams = allTeams.filter(t => t.id !== pendingDeleteTeamId);
+        renderAdminStats();
+        renderAdminTable();
+        closeConfirmDeleteModal();
+        showToast("已刪除該隊伍紀錄", "success");
+      } catch (err) {
+        console.error("Delete error:", err);
+        showToast("刪除失敗，請稍後再試", "error");
+      }
+    };
+
+    window.exportStudentsCSV = function () {
+      if (allTeams.length === 0) {
+        showToast("目前沒有資料可以匯出", "warning");
+        return;
+      }
+      const headers = ["編號", "隊名", "總分", "找到Flag數", "使用時間", "全部完成時間", "總錯誤次數"];
+      const rows = allTeams.map(t => [
+        t.teamNumber || "",
+        t.teamName || "",
+        t.score || 0,
+        `${t.solvedCount || 0}/10`,
+        formatDuration(t.elapsedSeconds || 0),
+        t.completedAt || "尚未完成",
+        t.totalWrongAttempts || 0
+      ]);
+      const csvContent = "\uFEFF" + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `星光商城CTF成績單_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("已匯出 CSV 成績單", "success");
+    };
+
+    window.openResetAllModal = function () {
+      document.getElementById('checkbox-reset-hints').checked = true;
+      document.getElementById('reset-all-modal').classList.remove('hidden');
+    };
+
+    window.closeResetAllModal = function () {
+      document.getElementById('reset-all-modal').classList.add('hidden');
+    };
+
+    window.executeResetAllData = async function () {
+      const btn = document.getElementById('btn-confirm-reset-all');
+      const shouldResetHints = document.getElementById('checkbox-reset-hints').checked;
+      btn.disabled = true;
+      btn.textContent = "清除中...";
+
+      try {
+        if (isCloudReady && db && currentUser) {
+          await Promise.all(allTeams.map(t =>
+            deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'starlight_teams', t.id))
+          ));
+        }
+
+        allTeams = [];
+        stopTimer();
+        currentTeam = null;
+        currentTeamId = null;
+        currentTeamSynced = false;
+
+        if (shouldResetHints) {
+          FLAGS.forEach(f => { appConfig.hints[f.id] = [false, false, false]; });
+          await saveAppConfig();
+          renderAdminHintsPanel();
+        }
+
+        renderAdminStats();
+        renderAdminTable();
+        closeResetAllModal();
+        showToast("已清除所有隊伍資料並重置完成！", "success");
+      } catch (err) {
+        console.error("Reset all error:", err);
+        showToast("清除資料時發生錯誤", "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "確認清除並重置";
+      }
+    };
+
+    window.toggleAllHintsPreview = function () {
+      showAllHintsPreview = !showAllHintsPreview;
+      document.getElementById('btn-toggle-all-hints-preview').textContent = showAllHintsPreview ? "🙈 收合全部提示內容" : "👁️ 展開全部提示內容";
+      renderAdminHintsPanel();
+    };
+
+    function renderAdminHintsPanel() {
+      const container = document.getElementById('admin-hints-list');
+      container.innerHTML = FLAGS.map(f => {
+        const flags = appConfig.hints[f.id] || [false, false, false];
+        return `
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p class="font-black text-sm text-slate-800">#${f.id} ${f.name} <span class="text-xs font-bold text-slate-400">(${f.location})</span></p>
+                <p class="text-xs text-slate-500 font-mono mt-0.5">標準解答：<span class="font-bold text-indigo-600">${f.flag}</span></p>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${[0, 1, 2].map(idx => `
+                  <button type="button" onclick="toggleSingleHint(${f.id}, ${idx})"
+                    class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+                      flags[idx] ? 'bg-emerald-500 border-emerald-600 text-white shadow-sm' : 'bg-white border-slate-300 text-slate-500 hover:bg-slate-100'
+                    }">
+                    提示 ${idx + 1}：${flags[idx] ? '開' : '關'}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="${showAllHintsPreview ? '' : 'hidden'} pt-2 border-t border-slate-200/80 space-y-1.5">
+              ${f.hints.map((text, idx) => `
+                <div class="flex items-start gap-2 text-xs p-2 rounded-xl ${
+                  flags[idx] ? 'bg-emerald-50/80 text-emerald-900 border border-emerald-200/70' : 'bg-white text-slate-600 border border-slate-200/70'
+                }">
+                  <span class="px-2 py-0.5 rounded-lg text-[11px] font-black shrink-0 ${
+                    flags[idx] ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-600'
+                  }">提示 ${idx + 1}</span>
+                  <span class="leading-relaxed font-medium">${text}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.toggleSingleHint = async function (flagId, hintIdx) {
+      const current = appConfig.hints[flagId] || [false, false, false];
+      current[hintIdx] = !current[hintIdx];
+      appConfig.hints[flagId] = current;
+      renderAdminHintsPanel();
+      await saveAppConfig();
+    };
+
+    window.setAllHintsPreset = async function (level) {
+      FLAGS.forEach(f => {
+        appConfig.hints[f.id] = [level >= 1, level >= 2, level >= 3];
+      });
+      renderAdminHintsPanel();
+      await saveAppConfig();
+      const labels = ["已關閉全部提示", "已開放全體「提示 1」", "已開放全體「提示 1~2」", "已開放全部提示"];
+      showToast(labels[level] || "提示設定已更新", "success");
+    };
+
+    window.handleChangeAdminPassword = async function (e) {
+      e.preventDefault();
+      const oldPw = document.getElementById('input-old-pw').value;
+      const newPw = document.getElementById('input-new-pw').value;
+      const confirmPw = document.getElementById('input-confirm-pw').value;
+
+      if (oldPw !== appConfig.adminPassword) {
+        showToast("目前密碼不正確", "error");
+        return;
+      }
+      if (newPw !== confirmPw) {
+        showToast("兩次輸入的新密碼不一致", "error");
+        return;
+      }
+      appConfig.adminPassword = newPw;
+      await saveAppConfig();
+      document.getElementById('input-old-pw').value = "";
+      document.getElementById('input-new-pw').value = "";
+      document.getElementById('input-confirm-pw').value = "";
+      showToast("管理者密碼已更新並同步！", "success");
+    };
+
+    // 啟動初始化
+    window.addEventListener('DOMContentLoaded', () => {
+      initFirebase();
+    });
+  </script>
+</body>
+</html>
