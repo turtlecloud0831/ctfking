@@ -40,7 +40,7 @@
 </head>
 <body class="text-slate-800 antialiased selection:bg-indigo-200 selection:text-indigo-900">
 
-  <!-- ==================== 頂部導覽列 (100% 真實商城風格，無模擬網址列) ==================== -->
+  <!-- ==================== 頂部導覽列 ==================== -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
     <div class="max-w-6xl mx-auto px-3 sm:px-4 py-3 flex items-center justify-between gap-2">
       <a href="/" onclick="handleNavClick(event, '/')" class="flex items-center gap-2.5 group">
@@ -54,14 +54,13 @@
       </a>
 
       <div class="flex items-center gap-1.5 sm:gap-2">
-        <!-- 連線狀態標籤 -->
-        <span id="cloud-status-badge" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700">
-          <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-          <span>連線中...</span>
+        <!-- 資料庫連線狀態標籤 -->
+        <span id="cloud-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-bold bg-amber-100 text-amber-700">
+          <span>⏳ 連線中...</span>
         </span>
 
         <!-- 學生即時戰績 (登入後顯示) -->
-        <div id="header-team-pill" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-100 text-xs font-bold text-indigo-800">
+        <div id="header-team-pill" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-100 text-xs font-bold text-indigo-800">
           <span id="header-team-label">編號 01</span>
           <span class="text-indigo-300">|</span>
           <span>🏆 <span id="header-score">0</span>分</span>
@@ -84,6 +83,15 @@
       </div>
     </div>
   </header>
+
+  <!-- ==================== 未設定 Firebase 防呆提示橫幅 ==================== -->
+  <div id="config-warning-banner" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-3">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm text-amber-900">
+      <p class="font-bold">
+        ⚠️ 偵測到您尚未填入 Firebase 設定碼！請打開 <code class="px-1.5 py-0.5 rounded bg-amber-200/70 font-mono">index.html</code>，找到最上方的 <code class="px-1.5 py-0.5 rounded bg-amber-200/70 font-mono">firebaseConfig</code> 區塊並貼上您的專案設定碼。
+      </p>
+    </div>
+  </div>
 
   <!-- ==================== 主內容區域 ==================== -->
   <main class="max-w-6xl mx-auto px-3 sm:px-4 py-5 sm:py-6 pb-28">
@@ -212,7 +220,7 @@
         <div id="admin-tab-scores" class="mt-6 space-y-5">
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <div class="p-4 rounded-2xl bg-sky-50 border border-sky-100">
-              <p class="text-xs font-bold text-sky-600">參加隊數</p>
+              <p class="text-xs font-bold text-sky-600">參賽隊伍數</p>
               <p id="stat-total-teams" class="text-2xl sm:text-3xl font-black text-sky-800 mt-1">0</p>
             </div>
             <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-100">
@@ -220,11 +228,11 @@
               <p id="stat-avg-score" class="text-2xl sm:text-3xl font-black text-indigo-800 mt-1">0</p>
             </div>
             <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-100">
-              <p class="text-xs font-bold text-emerald-600">全通關隊數</p>
+              <p class="text-xs font-bold text-emerald-600">全通關隊伍</p>
               <p id="stat-finished-teams" class="text-2xl sm:text-3xl font-black text-emerald-800 mt-1">0</p>
             </div>
             <div class="p-4 rounded-2xl bg-rose-50 border border-rose-100">
-              <p class="text-xs font-bold text-rose-600">累計總錯誤次數</p>
+              <p class="text-xs font-bold text-rose-600">總錯誤次數</p>
               <p id="stat-total-wrong" class="text-2xl sm:text-3xl font-black text-rose-700 mt-1">0</p>
             </div>
           </div>
@@ -262,9 +270,9 @@
                   <th class="py-3 px-4">編號</th>
                   <th class="py-3 px-4">隊名</th>
                   <th class="py-3 px-4">總分</th>
-                  <th class="py-3 px-4">找到 Flag</th>
+                  <th class="py-3 px-4">完成題數</th>
                   <th class="py-3 px-4">使用時間</th>
-                  <th class="py-3 px-4">全部完成時間</th>
+                  <th class="py-3 px-4">完成時間</th>
                   <th class="py-3 px-4">總錯誤次數</th>
                   <th class="py-3 px-4 text-right">操作</th>
                 </tr>
@@ -337,11 +345,6 @@
     </section>
   </main>
 
-  <!-- ==================== 懸浮按鈕列 (僅在商城模式顯示) ==================== -->
-  <div id="floating-dock" class="hidden fixed bottom-4 right-4 z-30 flex flex-col sm:flex-row items-end sm:items-center gap-2.5">
-    <button type="button" onclick="openToolboxModal()"
-      class="px-4 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-black text-xs sm:text-sm shadow-xl border border-slate-700 flex items-center gap-2 transition active:scale-95">
-      <span class="text-base">🔍</span>
   <!-- ==================== 懸浮按鈕列 (僅保留偵探背包) ==================== -->
   <div id="floating-dock" class="hidden fixed bottom-4 right-4 z-30 flex items-center">
     <button type="button" onclick="openBackpackModal()"
@@ -450,7 +453,7 @@
     </div>
   </div>
 
-  <!-- ==================== Modal 4：教師登入密碼視窗 ==================== -->
+  <!-- ==================== Modal 3：教師登入密碼視窗 ==================== -->
   <div id="admin-login-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-6 space-y-4">
       <div class="text-center space-y-1">
@@ -471,7 +474,7 @@
     </div>
   </div>
 
-  <!-- ==================== Modal 5：學生作答明細視窗 ==================== -->
+  <!-- ==================== Modal 4：學生作答明細視窗 ==================== -->
   <div id="student-detail-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl shadow-2xl w-full max-w-xl max-h-[88vh] flex flex-col overflow-hidden">
       <div class="px-5 py-4 bg-slate-800 text-white flex items-center justify-between">
@@ -486,7 +489,7 @@
     </div>
   </div>
 
-  <!-- ==================== Modal 6：刪除單筆隊伍確認視窗 ==================== -->
+  <!-- ==================== Modal 5：刪除單筆隊伍確認視窗 ==================== -->
   <div id="confirm-delete-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-6 space-y-4 text-center">
       <div class="w-14 h-14 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl">⚠️</div>
@@ -501,7 +504,7 @@
     </div>
   </div>
 
-  <!-- ==================== Modal 7：清除所有資料二次確認視窗 ==================== -->
+  <!-- ==================== Modal 6：清除所有資料二次確認視窗 ==================== -->
   <div id="reset-all-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 space-y-4 border-2 border-rose-100">
       <div class="text-center space-y-2">
@@ -531,11 +534,26 @@
   <!-- ==================== Toast 通知容器 ==================== -->
   <div id="toast-container" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 max-w-xs sm:max-w-sm pointer-events-none"></div>
 
-  <!-- ==================== 主程式邏輯 ==================== -->
+  <!-- ==================== 主程式邏輯 (標準獨立 Firebase v10 Modular SDK) ==================== -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // =========================================================================
+    // 👇【步驟一】請將您的 Firebase 設定碼 (firebaseConfig) 貼在下方大括號內 👇
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "請貼上你的_API_KEY",
+      authDomain: "請貼上你的_AUTH_DOMAIN",
+      projectId: "請貼上你的_PROJECT_ID",
+      storageBucket: "請貼上你的_STORAGE_BUCKET",
+      messagingSenderId: "請貼上你的_MESSAGING_SENDER_ID",
+      appId: "請貼上你的_APP_ID"
+    };
+    // =========================================================================
+    // 👆【貼上結束】以下程式碼無需修改 👆
+    // =========================================================================
 
     // ==================== 1. 10 個商城隱藏 Flag 定義 ====================
     const FLAGS = [
@@ -579,7 +597,7 @@
         flag: "FLAG{price_hack_master}",
         hints: [
           "先把「神秘寶箱（$99,999）」加入購物車，但你的錢包只有 500 元。",
-          "到購物車頁面按右鍵「檢查 (F12)」，找到神秘寶箱那一列的 data-price=\"99999\" 屬性，把 99999 改成 100（小於 500）。",
+          "到購物車頁面按右鍵「檢查 (F12)」，找到神秘寶箱那一列的 data-price=\"99999\" 屬性，把 99999 改成 100（小於等於 500）。",
           "修改 data-price 後直接點擊「立即結帳」，即可獲得：FLAG{price_hack_master}"
         ]
       },
@@ -650,7 +668,47 @@
         ]
       }
     ];
-// ... existing code ... -->
+
+    // 商城商品資料
+    const PRODUCTS = [
+      { id: "p1", name: "星光自動鉛筆", price: 45, icon: "✏️", tag: "熱銷文具", desc: "書寫滑順不卡芯，考滿分必備神器。" },
+      { id: "p2", name: "彩虹螢光筆組", price: 120, icon: "🖍️", tag: "筆記必備", desc: "柔和莫蘭迪色系，重點標記超清晰。" },
+      { id: "p3", name: "神秘限量公仔", price: 350, icon: "🧸", tag: "VIP 限定", desc: "全校限量 50 隻！VIP 會員還能免費領取專屬贈品序號喔。", isVip: true },
+      { id: "p4", name: "鎮店之寶：星光王國海報", price: 200, icon: "🗺️", tag: "設計師手繪", desc: "高畫質向量海報，據說設計師在檔案裡藏了簽名備註。", isPoster: true },
+      { id: "p5", name: "傳說中的神秘寶箱", price: 99999, icon: "💎", tag: "天價神物", desc: "售價高達 $99,999，聽說買下來就能解鎖隱藏大獎！", isTreasure: true }
+    ];
+
+    // ==================== 2. 系統狀態與變數 ====================
+    const LS_SESSION_KEY = "starlight_ctf_session_v2";
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let isFirebaseConfigured = false;
+    let isCloudReady = false;
+
+    // 學生隊伍狀態
+    let currentTeamId = null;
+    let currentTeam = null;
+    let currentTeamSynced = false;
+    let timerInterval = null;
+    let syncTimerCounter = 0;
+
+    // 教師後台與背包狀態
+    let allTeams = [];
+    let isAdminLoggedIn = false;
+    let pendingDeleteTeamId = null;
+    let selectedBackpackQId = 1;
+    let showAllHintsPreview = true;
+
+    // 系統設定（預設密碼與 10 題提示開關）
+    let appConfig = {
+      adminPassword: "admin123",
+      hints: {}
+    };
+    FLAGS.forEach(f => {
+      appConfig.hints[f.id] = [false, false, false];
+    });
+
     // 商城路由與互動狀態
     let currentPath = "/";
     let currentSearch = "";
@@ -659,15 +717,321 @@
     let chatMessages = [
       { sender: "bot", text: "哈囉！歡迎來到星光文具雜貨鋪客服中心 🤖 請問有什麼我可以幫你的嗎？" }
     ];
-// ... existing code ... -->
+
+    // ==================== 3. 真實 Cookie 與連線狀態輔助 ====================
+    function getCookieValue(name) {
+      const cookies = document.cookie.split(';').map(c => c.trim());
+      for (const c of cookies) {
+        if (c.startsWith(name + '=')) {
+          return decodeURIComponent(c.substring(name.length + 1));
+        }
+      }
+      return "";
+    }
+
+    function ensureRoleCookie() {
+      if (!getCookieValue('role')) {
+        document.cookie = "role=guest; path=/; max-age=86400; SameSite=Lax";
+      }
+    }
+
+    function updateCloudBadge(status, text) {
+      const badge = document.getElementById('cloud-status-badge');
+      if (!badge) return;
+      badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-bold";
+      if (status === 'online') {
+        badge.classList.add('bg-emerald-100', 'text-emerald-700');
+      } else if (status === 'error') {
+        badge.classList.add('bg-rose-100', 'text-rose-700');
+      } else {
+        badge.classList.add('bg-amber-100', 'text-amber-800');
+      }
+      badge.innerHTML = `<span>${text}</span>`;
+    }
+
+    // ==================== 4. Firebase 初始化與即時監聽 ====================
     async function initApp() {
       ensureRoleCookie();
       readBrowserRoute();
-      loadLocalFallbackData();
+
+      // 檢查是否已填入真實的 firebaseConfig
+      const apiKey = (firebaseConfig && firebaseConfig.apiKey) ? String(firebaseConfig.apiKey).trim() : "";
+      if (!apiKey || apiKey === "請貼上你的_API_KEY" || apiKey.includes("請貼上")) {
+        isFirebaseConfigured = false;
+        updateCloudBadge('warning', '⚠️ 請先填入 Firebase 設定');
+        document.getElementById('config-warning-banner').classList.remove('hidden');
+        showToast("請先打開 index.html 貼上您的 Firebase 設定碼！", "warning");
+        return;
+      }
+
+      isFirebaseConfigured = true;
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        const cred = await signInAnonymously(auth);
+        currentUser = cred.user;
+        isCloudReady = true;
+        updateCloudBadge('online', '🟢 資料庫已連線');
+        setupRealtimeListeners();
+
+        // 若 localStorage 有紀錄上次登入的編號與隊名，自動還原登入狀態（支援手動輸入網址重整）
+        await tryRestoreStudentSession();
+      } catch (err) {
+        console.error("Firebase init error:", err);
+        updateCloudBadge('error', '❌ 資料庫連線失敗');
+        showToast("Firebase 連線失敗，請檢查設定碼、匿名登入與授權網域！", "error");
+      }
+    }
+
+    function setupRealtimeListeners() {
+      if (!db || !currentUser) return;
+
+      // 監聽系統設定（密碼與 10 題提示開關）
+      const configRef = doc(db, "starlight_ctf_settings", "config");
+      onSnapshot(configRef, (snap) => {
+        if (snap.exists()) {
+          const data = snap.data();
+          if (data.adminPassword) appConfig.adminPassword = data.adminPassword;
+          if (data.hints) {
+            FLAGS.forEach(f => {
+              appConfig.hints[f.id] = Array.isArray(data.hints[f.id]) ? data.hints[f.id] : [false, false, false];
+            });
+          }
+          if (!document.getElementById('backpack-modal').classList.contains('hidden')) {
+            renderBackpackSelectedQuestion();
+          }
+          if (isAdminLoggedIn) renderAdminHintsPanel();
+        }
+      }, (err) => {
+        console.error("Settings snapshot error:", err);
+      });
+
+      // 監聽所有學生隊伍成績
+      const teamsCol = collection(db, "starlight_ctf_teams");
+      onSnapshot(teamsCol, (snapshot) => {
+        allTeams = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+
+        // 若學生正在線上但該隊資料已被教師刪除/清除，自動重置回登入畫面
+        if (currentTeamId && currentTeamSynced && !allTeams.some(t => t.id === currentTeamId)) {
+          forceResetStudentToLogin("老師已清除資料並重新開始，請重新登入！");
+        }
+
+        if (isAdminLoggedIn) {
+          renderAdminStats();
+          renderAdminTable();
+        }
+      }, (err) => {
+        console.error("Teams snapshot error:", err);
+      });
+    }
+
+    // ==================== 5. 工具函式 ====================
+    function formatDuration(totalSeconds) {
+      const sec = Math.max(0, Math.floor(totalSeconds || 0));
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function formatDateTime(date = new Date()) {
+      const y = date.getFullYear();
+      const mo = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      const h = String(date.getHours()).padStart(2, '0');
+      const mi = String(date.getMinutes()).padStart(2, '0');
+      const s = String(date.getSeconds()).padStart(2, '0');
+      return `${y}/${mo}/${d} ${h}:${mi}:${s}`;
+    }
+
+    function makeTeamDocId(teamNumber, teamName) {
+      const raw = `${teamNumber.trim()}_${teamName.trim()}`;
+      return encodeURIComponent(raw).replace(/%/g, '_');
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        success: "bg-emerald-600 text-white",
+        error: "bg-rose-600 text-white",
+        warning: "bg-amber-500 text-white",
+        info: "bg-indigo-600 text-white"
+      };
+      const icons = { success: "✅", error: "❌", warning: "⚠️", info: "💡" };
+      toast.className = `${styles[type] || styles.info} px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2 pointer-events-auto transition-all duration-300`;
+      toast.innerHTML = `<span>${icons[type] || "💡"}</span><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateY(8px)";
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
+    }
+
+    async function saveTeamProgress() {
+      if (!currentTeam || !currentTeamId || !isCloudReady || !db) return;
+      currentTeam.lastUpdatedAt = formatDateTime();
+      try {
+        await setDoc(doc(db, "starlight_ctf_teams", currentTeamId), currentTeam);
+      } catch (err) {
+        console.error("Save team error:", err);
+      }
+    }
+
+    async function saveAppConfig() {
+      if (!isCloudReady || !db) return;
+      try {
+        await setDoc(doc(db, "starlight_ctf_settings", "config"), appConfig);
+      } catch (err) {
+        console.error("Save config error:", err);
+      }
+    }
+
+    // ==================== 6. 學生登入、自動還原、計時與登出 ====================
+    async function tryRestoreStudentSession() {
+      try {
+        const raw = localStorage.getItem(LS_SESSION_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (!saved || !saved.teamNumber || !saved.teamName) return;
+
+        const docId = makeTeamDocId(saved.teamNumber, saved.teamName);
+        const snap = await getDoc(doc(db, "starlight_ctf_teams", docId));
+        if (!snap.exists()) {
+          localStorage.removeItem(LS_SESSION_KEY);
+          return;
+        }
+        const data = snap.data();
+        currentTeamId = docId;
+        currentTeam = {
+          teamNumber: data.teamNumber || saved.teamNumber,
+          teamName: data.teamName || saved.teamName,
+          score: data.score || 0,
+          solvedCount: data.solvedCount || 0,
+          solvedMap: data.solvedMap || {},
+          wrongMap: data.wrongMap || {},
+          totalWrongAttempts: data.totalWrongAttempts || 0,
+          elapsedSeconds: data.elapsedSeconds || 0,
+          startedAt: data.startedAt || formatDateTime(),
+          completedAt: data.completedAt || "",
+          lastUpdatedAt: formatDateTime()
+        };
+        currentTeamSynced = true;
+        enterShopView();
+      } catch (err) {
+        console.error("Restore session error:", err);
+      }
+    }
+
+    window.handleStudentLogin = async function (e) {
+      e.preventDefault();
+      if (!isFirebaseConfigured || !isCloudReady) {
+        showToast("資料庫尚未連線，請先確認 index.html 內的 Firebase 設定！", "warning");
+        return;
+      }
+
+      const teamNumber = document.getElementById('input-team-number').value.trim();
+      const teamName = document.getElementById('input-team-name').value.trim();
+      if (!teamNumber || !teamName) return;
+
+      const btn = document.getElementById('btn-start-challenge');
+      btn.disabled = true;
+      btn.textContent = "⏳ 載入商城進度中...";
 
       try {
-        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-// ... existing code ... -->
+        const docId = makeTeamDocId(teamNumber, teamName);
+        const snap = await getDoc(doc(db, "starlight_ctf_teams", docId));
+
+        if (snap.exists()) {
+          const data = snap.data();
+          currentTeam = {
+            teamNumber: data.teamNumber || teamNumber,
+            teamName: data.teamName || teamName,
+            score: data.score || 0,
+            solvedCount: data.solvedCount || 0,
+            solvedMap: data.solvedMap || {},
+            wrongMap: data.wrongMap || {},
+            totalWrongAttempts: data.totalWrongAttempts || 0,
+            elapsedSeconds: data.elapsedSeconds || 0,
+            startedAt: data.startedAt || formatDateTime(),
+            completedAt: data.completedAt || "",
+            lastUpdatedAt: formatDateTime()
+          };
+          showToast(`歡迎回來，${teamName}！已為你們接續上次的進度`, "success");
+        } else {
+          currentTeam = {
+            teamNumber,
+            teamName,
+            score: 0,
+            solvedCount: 0,
+            solvedMap: {},
+            wrongMap: {},
+            totalWrongAttempts: 0,
+            elapsedSeconds: 0,
+            startedAt: formatDateTime(),
+            completedAt: "",
+            lastUpdatedAt: formatDateTime()
+          };
+          showToast(`歡迎加入，${teamName}！計時開始！`, "success");
+        }
+
+        currentTeamId = docId;
+        await saveTeamProgress();
+        currentTeamSynced = true;
+        localStorage.setItem(LS_SESSION_KEY, JSON.stringify({ teamNumber, teamName }));
+        enterShopView();
+      } catch (err) {
+        console.error("Login error:", err);
+        showToast("登入失敗，請確認 Firestore 規則與網路連線", "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🚀 進入商城開始找 Flag！";
+      }
+    };
+
+    function enterShopView() {
+      document.getElementById('view-login').classList.add('hidden');
+      document.getElementById('view-admin').classList.add('hidden');
+      document.getElementById('view-shop').classList.remove('hidden');
+      document.getElementById('floating-dock').classList.remove('hidden');
+      document.getElementById('btn-student-logout').classList.remove('hidden');
+      document.getElementById('header-team-pill').classList.remove('hidden');
+
+      updateHeaderTeamUI();
+      renderShopPage();
+      startTimer();
+    }
+
+    function startTimer() {
+      stopTimer();
+      if (!currentTeam || currentTeam.solvedCount >= FLAGS.length) return;
+      syncTimerCounter = 0;
+      timerInterval = setInterval(() => {
+        if (!currentTeam || currentTeam.solvedCount >= FLAGS.length) {
+          stopTimer();
+          return;
+        }
+        currentTeam.elapsedSeconds = (currentTeam.elapsedSeconds || 0) + 1;
+        const formatted = formatDuration(currentTeam.elapsedSeconds);
+        document.getElementById('header-timer').textContent = formatted;
+        document.getElementById('bp-timer').textContent = formatted;
+        syncTimerCounter += 1;
+        if (syncTimerCounter >= 10) {
+          syncTimerCounter = 0;
+          saveTeamProgress();
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
     function forceResetStudentToLogin(msg) {
       stopTimer();
       currentTeam = null;
@@ -676,7 +1040,122 @@
       try { localStorage.removeItem(LS_SESSION_KEY); } catch (e) {}
       closeBackpackModal();
       if (!isAdminLoggedIn) {
-// ... existing code ... -->
+        document.getElementById('view-shop').classList.add('hidden');
+        document.getElementById('floating-dock').classList.add('hidden');
+        document.getElementById('btn-student-logout').classList.add('hidden');
+        document.getElementById('header-team-pill').classList.add('hidden');
+        document.getElementById('view-login').classList.remove('hidden');
+        document.getElementById('input-team-number').value = "";
+        document.getElementById('input-team-name').value = "";
+        if (msg) showToast(msg, "warning");
+      }
+    }
+
+    window.handleStudentLogout = async function () {
+      stopTimer();
+      await saveTeamProgress();
+      forceResetStudentToLogin(null);
+      showToast("已安全登出，進度已儲存", "info");
+    };
+
+    function updateHeaderTeamUI() {
+      if (!currentTeam) return;
+      document.getElementById('header-team-label').textContent = `編號 ${currentTeam.teamNumber}・${currentTeam.teamName}`;
+      document.getElementById('header-score').textContent = currentTeam.score || 0;
+      document.getElementById('header-timer').textContent = formatDuration(currentTeam.elapsedSeconds || 0);
+      document.getElementById('dock-solved-count').textContent = currentTeam.solvedCount || 0;
+      document.getElementById('shop-wallet').textContent = walletBalance;
+      const totalQty = cartItems.reduce((sum, item) => sum + item.qty, 0);
+      document.getElementById('nav-cart-badge').textContent = totalQty;
+    }
+
+    // ==================== 7. 真實網址路由 (HTML5 History API) ====================
+    function readBrowserRoute() {
+      currentPath = (window.location.pathname || "/").replace(/\/+$/, "") || "/";
+      currentSearch = window.location.search || "";
+    }
+
+    window.handleNavClick = function (e, targetUrl) {
+      if (e) e.preventDefault();
+      navigateTo(targetUrl);
+    };
+
+    function navigateTo(targetUrl) {
+      try {
+        window.history.pushState({}, "", targetUrl);
+      } catch (err) {
+        console.warn("pushState fallback:", err);
+      }
+      const parsed = new URL(targetUrl, window.location.origin);
+      currentPath = (parsed.pathname || "/").replace(/\/+$/, "") || "/";
+      currentSearch = parsed.search || "";
+      renderShopPage();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    window.addEventListener('popstate', () => {
+      readBrowserRoute();
+      if (currentTeam && !isAdminLoggedIn) {
+        renderShopPage();
+      }
+    });
+
+    // ==================== 8. 商城各頁面渲染 (含 10 個真實漏洞) ====================
+    function renderShopPage() {
+      // 高亮目前導覽按鈕
+      document.querySelectorAll('.nav-pill').forEach(el => {
+        const navPath = el.getAttribute('data-nav');
+        const active = (navPath === currentPath) || (navPath === '/member' && currentPath === '/order');
+        el.className = active
+          ? "nav-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black transition bg-indigo-600 text-white shadow-sm"
+          : "nav-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:bg-slate-100";
+      });
+
+      const container = document.getElementById('shop-page-content');
+      const navBar = document.getElementById('shop-nav-bar');
+      const footer = document.getElementById('shop-footer');
+
+      // 特殊純文字路由：/robots.txt
+      if (currentPath.toLowerCase() === '/robots.txt') {
+        navBar.classList.add('hidden');
+        footer.classList.add('hidden');
+        container.innerHTML = `
+          <div class="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-300 p-6 shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+              <span class="font-mono text-xs font-bold text-slate-500">text/plain — /robots.txt</span>
+              <a href="/" onclick="handleNavClick(event, '/')" class="text-xs font-bold text-indigo-600 hover:underline">← 返回商城首頁</a>
+            </div>
+            <pre class="font-mono text-sm text-slate-800 leading-relaxed whitespace-pre-wrap">User-agent: *
+Disallow: /secret-warehouse
+# 提醒搜尋引擎機器人：絕對不要收錄我們的秘密倉庫喔！</pre>
+          </div>
+        `;
+        return;
+      }
+
+      navBar.classList.remove('hidden');
+      footer.classList.remove('hidden');
+
+      if (currentPath === '/' || currentPath === '/index.html') {
+        // 首頁：含 Flag #1 (白底白字隱形文字)
+        container.innerHTML = `
+          <div class="space-y-5">
+            <!-- Hero 橫幅 -->
+            <div class="rounded-3xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 text-white p-6 sm:p-8 shadow-lg flex flex-col md:flex-row items-center justify-between gap-6">
+              <div class="space-y-2.5 text-center md:text-left">
+                <span class="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-black tracking-wide">✨ 2026 開學季特賣</span>
+                <h2 class="text-2xl sm:text-3xl font-black leading-tight">歡迎光臨星光文具雜貨鋪！</h2>
+                <p class="text-sm text-indigo-100 max-w-lg">精選校園文具、限量公仔與設計師海報。逛逛我們的商店，找出藏在各個角落的 10 個神秘 Flag 吧！</p>
+                <div class="pt-2 flex flex-wrap justify-center md:justify-start gap-2.5">
+                  <a href="/products" onclick="handleNavClick(event, '/products')"
+                    class="px-5 py-2.5 rounded-xl bg-white text-indigo-700 font-black text-sm shadow hover:bg-indigo-50 transition">🛍️ 立即逛商品</a>
+                  <a href="/coupons" onclick="handleNavClick(event, '/coupons')"
+                    class="px-5 py-2.5 rounded-xl bg-indigo-900/40 hover:bg-indigo-900/60 text-white font-bold text-sm border border-white/25 transition">🎟️ 領取優惠券</a>
+                </div>
+              </div>
+              <div class="text-7xl sm:text-8xl select-none drop-shadow">🏪</div>
+            </div>
+
             <!-- 限時公告欄 (Flag #1 白底白字) -->
             <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-3">
               <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -801,7 +1280,7 @@
           </div>
         `;
       } else if (currentPath === '/cart') {
-        // 購物車：含 Flag #4 (前端價格/數量竄改)
+        // 購物車：含 Flag #4 (前端 data-price / 數量竄改)
         const total = cartItems.reduce((sum, item) => sum + item.price * item.qty, 0);
         container.innerHTML = `
           <div class="max-w-3xl mx-auto bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
@@ -1112,7 +1591,186 @@
         resBox.classList.remove('hidden');
       }
     };
-// ... existing code ... -->
+
+    window.sendChatQuick = function (text) {
+      processChatMessage(text);
+    };
+
+    window.handleChatSubmit = function (e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      processChatMessage(text);
+    };
+
+    function processChatMessage(userText) {
+      chatMessages.push({ sender: "user", text: userText });
+      const lower = userText.toLowerCase();
+      let reply = "我只是一個可愛的客服機器人 🤖，你可以問我「運費」或「店裡有什麼秘密」喔！";
+
+      if (lower.includes("運費")) {
+        reply = "全館限時免運費！而且首頁公告欄裡還藏著店長的秘密促銷碼喔 😉";
+      } else if (lower.includes("秘密") || lower.includes("flag") || lower.includes("密碼")) {
+        reply = "噓！我不能直接說出秘密 🤫 但如果你能解開這組 A1Z26 數字密碼（A=1, B=2...）：<strong>19-8-15-16</strong>，把拼出來的 4 個英文字母告訴我，我就把 Flag 給你！";
+      } else if (lower === "shop" || lower.includes("shop")) {
+        reply = "🎉 答對了！19-8-15-16 就是 <strong>SHOP</strong>！這是給聰明偵探的獎勵：<br /><span class='font-mono font-black text-emerald-700 select-all'>FLAG{chatbot_a1z26_pro}</span>";
+      }
+
+      chatMessages.push({ sender: "bot", text: reply });
+      renderShopPage();
+    }
+
+    // ==================== 10. 🎒 偵探背包 (選題提交 Flag 與看提示) ====================
+    window.openBackpackModal = function () {
+      if (!currentTeam) return;
+      document.getElementById('bp-team-info').textContent = `編號 ${currentTeam.teamNumber}・${currentTeam.teamName}`;
+      renderBackpackHeaderAndGrid();
+      renderBackpackSelectedQuestion();
+      document.getElementById('backpack-modal').classList.remove('hidden');
+    };
+
+    window.closeBackpackModal = function () {
+      document.getElementById('backpack-modal').classList.add('hidden');
+    };
+
+    window.selectBackpackQuestion = function (qId) {
+      selectedBackpackQId = qId;
+      renderBackpackHeaderAndGrid();
+      renderBackpackSelectedQuestion();
+    };
+
+    function renderBackpackHeaderAndGrid() {
+      if (!currentTeam) return;
+      document.getElementById('bp-score').textContent = currentTeam.score || 0;
+      document.getElementById('bp-timer').textContent = formatDuration(currentTeam.elapsedSeconds || 0);
+      document.getElementById('bp-wrong').textContent = currentTeam.totalWrongAttempts || 0;
+
+      const banner = document.getElementById('bp-complete-banner');
+      if ((currentTeam.solvedCount || 0) >= FLAGS.length) {
+        banner.classList.remove('hidden');
+        document.getElementById('bp-completed-at').textContent = currentTeam.completedAt || formatDateTime();
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      const select = document.getElementById('bp-question-select');
+      select.innerHTML = FLAGS.map(f => {
+        const solved = Boolean(currentTeam.solvedMap && currentTeam.solvedMap[f.id]);
+        return `<option value="${f.id}" ${f.id === selectedBackpackQId ? 'selected' : ''}>${solved ? '✅' : '⬜'} 第 ${f.id} 題：${f.name}</option>`;
+      }).join('');
+
+      const grid = document.getElementById('bp-question-grid');
+      grid.innerHTML = FLAGS.map(f => {
+        const solved = Boolean(currentTeam.solvedMap && currentTeam.solvedMap[f.id]);
+        const active = f.id === selectedBackpackQId;
+        let cls = "py-2 rounded-xl text-xs font-black border-2 transition ";
+        if (active) {
+          cls += solved
+            ? "bg-emerald-600 border-emerald-700 text-white shadow"
+            : "bg-indigo-600 border-indigo-700 text-white shadow";
+        } else if (solved) {
+          cls += "bg-emerald-50 border-emerald-300 text-emerald-700 hover:bg-emerald-100";
+        } else {
+          cls += "bg-white border-slate-200 text-slate-600 hover:border-indigo-300";
+        }
+        return `<button type="button" onclick="selectBackpackQuestion(${f.id})" class="${cls}">${solved ? '✅' : ''}${f.id}</button>`;
+      }).join('');
+    }
+
+    function renderBackpackSelectedQuestion() {
+      if (!currentTeam) return;
+      const f = FLAGS.find(x => x.id === selectedBackpackQId) || FLAGS[0];
+      const solvedTime = currentTeam.solvedMap && currentTeam.solvedMap[f.id];
+      const wrongCount = (currentTeam.wrongMap && currentTeam.wrongMap[f.id]) || 0;
+
+      document.getElementById('bp-q-badge').textContent = `第 ${f.id} 題`;
+      document.getElementById('bp-q-name').textContent = f.name;
+      document.getElementById('bp-q-meta').textContent = `位置：${f.location} ｜ 本題錯誤：${wrongCount} 次`;
+
+      const statusEl = document.getElementById('bp-q-status');
+      if (solvedTime) {
+        statusEl.className = "px-2.5 py-1 rounded-full text-xs font-black shrink-0 bg-emerald-500 text-white";
+        statusEl.textContent = "✅ 已完成";
+      } else {
+        statusEl.className = "px-2.5 py-1 rounded-full text-xs font-black shrink-0 bg-slate-100 text-slate-500";
+        statusEl.textContent = "尚未找到";
+      }
+
+      // 渲染本題已開放的提示
+      const hintFlags = appConfig.hints[f.id] || [false, false, false];
+      const opened = f.hints.map((text, idx) => ({ idx, text, open: Boolean(hintFlags[idx]) })).filter(h => h.open);
+      const hintsBox = document.getElementById('bp-q-hints');
+      if (opened.length === 0) {
+        hintsBox.innerHTML = `<div class="p-3 rounded-xl bg-slate-100 text-slate-500 text-xs font-bold">🔒 老師目前尚未開放本題提示，先試著在商城裡探索看看吧！</div>`;
+      } else {
+        hintsBox.innerHTML = opened.map(h => `
+          <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm font-medium flex items-start gap-2">
+            <span class="px-2 py-0.5 rounded-lg bg-amber-400 text-amber-950 font-black text-[11px] shrink-0">提示 ${h.idx + 1}</span>
+            <span>${h.text}</span>
+          </div>
+        `).join('');
+      }
+
+      const input = document.getElementById('input-selected-flag');
+      const btn = document.getElementById('btn-submit-selected-flag');
+      const note = document.getElementById('bp-q-solved-note');
+      if (solvedTime) {
+        input.value = f.flag;
+        input.disabled = true;
+        btn.disabled = true;
+        note.textContent = `✅ 本題已於 ${solvedTime} 完成！`;
+        note.classList.remove('hidden');
+      } else {
+        input.value = "";
+        input.disabled = false;
+        btn.disabled = false;
+        note.classList.add('hidden');
+      }
+    }
+
+    window.handleSelectedFlagSubmit = async function (e) {
+      e.preventDefault();
+      if (!currentTeam) return;
+      const selected = FLAGS.find(x => x.id === selectedBackpackQId);
+      if (!selected) return;
+
+      if (currentTeam.solvedMap && currentTeam.solvedMap[selected.id]) {
+        showToast("這題已經完成過囉！", "info");
+        return;
+      }
+
+      const userAns = document.getElementById('input-selected-flag').value.trim().toUpperCase();
+      if (!userAns) return;
+
+      if (userAns === selected.flag.toUpperCase()) {
+        currentTeam.solvedMap = currentTeam.solvedMap || {};
+        currentTeam.solvedMap[selected.id] = formatDateTime();
+        currentTeam.solvedCount = Object.keys(currentTeam.solvedMap).length;
+        currentTeam.score = currentTeam.solvedCount * 100;
+
+        if (currentTeam.solvedCount >= FLAGS.length && !currentTeam.completedAt) {
+          currentTeam.completedAt = formatDateTime();
+          stopTimer();
+          showToast("🏆 太厲害了！全部 10 個 Flag 通關完成！", "success");
+        } else {
+          showToast(`🎉 第 ${selected.id} 題答對了！獲得 100 分！`, "success");
+        }
+
+        await saveTeamProgress();
+        updateHeaderTeamUI();
+        renderBackpackHeaderAndGrid();
+        renderBackpackSelectedQuestion();
+      } else {
+        currentTeam.wrongMap = currentTeam.wrongMap || {};
+        currentTeam.wrongMap[selected.id] = (currentTeam.wrongMap[selected.id] || 0) + 1;
+        currentTeam.totalWrongAttempts = (currentTeam.totalWrongAttempts || 0) + 1;
+        await saveTeamProgress();
+        updateHeaderTeamUI();
+        renderBackpackHeaderAndGrid();
+        renderBackpackSelectedQuestion();
+
         const otherMatch = FLAGS.find(f => f.flag.toUpperCase() === userAns && f.id !== selected.id);
         if (otherMatch) {
           showToast(`這組 Flag 不是第 ${selected.id} 題的喔！請檢查看看是不是選錯題號了？`, "warning");
@@ -1287,11 +1945,10 @@
     window.executeDeleteSingleTeam = async function () {
       if (!pendingDeleteTeamId) return;
       try {
-        if (isCloudReady && db && currentUser) {
-          await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'ctf_students', pendingDeleteTeamId));
+        if (isCloudReady && db) {
+          await deleteDoc(doc(db, "starlight_ctf_teams", pendingDeleteTeamId));
         }
         allTeams = allTeams.filter(t => t.id !== pendingDeleteTeamId);
-        saveLocalFallbackData();
         renderAdminStats();
         renderAdminTable();
         closeConfirmDeleteModal();
@@ -1306,7 +1963,7 @@
         showToast("目前沒有資料可以匯出", "warning");
         return;
       }
-      const headers = ["編號", "隊名", "總分", "找到Flag數", "使用時間", "全部完成時間", "總錯誤次數"];
+      const headers = ["編號", "隊名", "總分", "完成題數", "使用時間", "完成時間", "總錯誤次數"];
       const rows = allTeams.map(t => [
         t.teamNumber || "", t.teamName || "", t.score || 0, `${t.solvedCount || 0}/10`,
         formatDuration(t.elapsedSeconds || 0), t.completedAt || "尚未完成", t.totalWrongAttempts || 0
@@ -1339,8 +1996,8 @@
       btn.disabled = true;
       btn.textContent = "清除中...";
       try {
-        if (isCloudReady && db && currentUser) {
-          await Promise.all(allTeams.map(t => deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'ctf_students', t.id))));
+        if (isCloudReady && db) {
+          await Promise.all(allTeams.map(t => deleteDoc(doc(db, "starlight_ctf_teams", t.id))));
         }
         allTeams = [];
         forceResetStudentToLogin(null);
@@ -1350,7 +2007,6 @@
           await saveAppConfig();
           renderAdminHintsPanel();
         }
-        saveLocalFallbackData();
         renderAdminStats();
         renderAdminTable();
         closeResetAllModal();
