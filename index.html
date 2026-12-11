@@ -133,4 +133,639 @@
       { id: 3, title: "第 3 題：解鎖停用按鈕（商品頁）", hints: ["限量公仔的 VIP 贈品按鈕變成灰色不能點。", "對灰色按鈕按右鍵 → 檢查（F12）。", "刪除 <button> 上的 disabled 屬性後點擊即可領取。"] },
       { id: 4, title: "第 4 題：前端價格竄改（購物車）", hints: ["神秘寶箱 99,999 元，但錢包只有 500 元。", "按 F12 檢查購物車商品的 HTML 屬性。", "將 data-price 改成 100 以下再按結帳。"] },
       { id: 5, title: "第 5 題：凱撒密碼（優惠券專區）", hints: ["折價碼是一串被位移過的英文字母（VWDUOLJKW）。", "嘗試將每個字母往前推 3 格（凱撒密碼）。", "解出正確英文單字後輸入兌換即可。"] },
-      { id: 6, title: "第 6 題：robots.txt 路徑外洩", hints: ["
+      { id: 6, title: "第 6 題：robots.txt 路徑外洩", hints: ["網站有公開檔案用來告訴搜尋引擎別抓哪些路徑。", "在瀏覽器網址列後方加上 /robots.txt。", "前往裡面提到的秘密倉庫路徑。"] },
+      { id: 7, title: "第 7 題：IDOR 越權查詢（我的訂單）", hints: ["點開我的訂單後，注意瀏覽器上方的網址列。", "網址結尾是 /order?id=102。", "把網址改成 /order?id=101 就能看到店長的機密訂單。"] },
+      { id: 8, title: "第 8 題：SVG 圖片 Metadata（商品頁）", hints: ["鎮店之寶海報裡藏著設計師的備註。", "對海報圖片按右鍵 → 檢查（F12）。", "展開 <svg> 裡面的 <metadata> 與 <desc> 標籤。"] },
+      { id: 9, title: "第 9 題：A1Z26 數字密碼（客服中心）", hints: ["跟客服機器人對話，他會給出一串數字線索。", "這是 A1Z26 密碼（A=1, B=2 ... Z=26）。", "將數字還原成英文單字傳給客服即可。"] },
+      { id: 10, title: "第 10 題：Cookie 身分偽造（會員中心）", hints: ["網站靠瀏覽器的 Cookie 判斷你是訪客還是店長。", "按 F12 → Application（應用程式）→ Cookies。", "將 role 從 guest 改成 admin 後重新整理。"] }
+    ];
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    if (!document.cookie.includes("role=")) {
+      document.cookie = "role=guest; path=/";
+    }
+
+    let db = null;
+    let dbReady = false;
+    let currentTeam = null;
+    let hintLevels = {};
+    let selectedQ = 1;
+    let timerInterval = null;
+    let adminMode = false;
+    let teacherQuestions = [];
+    let allTeamsCache = [];
+
+    async function initFirebase() {
+      const statusEl = document.getElementById("db-status");
+      try {
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        await signInAnonymously(auth);
+        db = getFirestore(app);
+        dbReady = true;
+        statusEl.textContent = "🟢 資料庫已連線";
+        statusEl.className = "px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-medium";
+
+        onSnapshot(doc(db, "settings", "hints"), (snap) => {
+          hintLevels = snap.exists() ? snap.data() : {};
+          if (!document.getElementById("backpack-modal").classList.contains("hidden")) {
+            renderBackpackQuestion();
+          }
+          if (adminMode) renderAdminDashboard();
+        });
+
+        const saved = localStorage.getItem("starlight_team");
+        if (saved) {
+          const { id, name } = JSON.parse(saved);
+          await loadTeamData(id, name);
+        } else {
+          renderRoute();
+        }
+      } catch (err) {
+        console.error("Firebase 初始化失敗:", err);
+        statusEl.textContent = "❌ 資料庫連線失敗";
+        statusEl.className = "px-3 py-1 rounded-full bg-red-100 text-red-800 font-medium";
+        renderRoute();
+      }
+    }
+
+    async function loadTeamData(id, name) {
+      const key = `${id}_${name}`.replace(/[\/\.#\$\[\]]/g, "_");
+      const ref = doc(db, "teams", key);
+      const snap = await getDoc(ref);
+      if (snap.exists()) {
+        currentTeam = snap.data();
+      } else {
+        currentTeam = {
+          id, name, key,
+          score: 0,
+          solved: {},
+          wrong: {},
+          startTime: Date.now(),
+          lastActive: Date.now()
+        };
+        await setDoc(ref, currentTeam);
+      }
+      localStorage.setItem("starlight_team", JSON.stringify({ id, name }));
+      updateHeaderUI();
+      startTimer();
+      renderRoute();
+    }
+
+    function updateHeaderUI() {
+      const loggedIn = !!currentTeam;
+      document.getElementById("user-badge").classList.toggle("hidden", !loggedIn);
+      document.getElementById("user-badge").classList.toggle("flex", loggedIn);
+      document.getElementById("btn-logout").classList.toggle("hidden", !loggedIn);
+      document.getElementById("shop-nav").classList.toggle("hidden", !loggedIn || adminMode);
+      document.getElementById("btn-backpack").classList.toggle("hidden", !loggedIn || adminMode);
+
+      if (loggedIn) {
+        document.getElementById("badge-team").textContent = `編號 ${currentTeam.id}・${currentTeam.name}`;
+        document.getElementById("badge-score").textContent = `🏆 ${currentTeam.score || 0}分`;
+      }
+    }
+
+    function startTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (!currentTeam) return;
+        const sec = Math.floor((Date.now() - currentTeam.startTime) / 1000);
+        const mm = String(Math.floor(sec / 60)).padStart(2, "0");
+        const ss = String(sec % 60).padStart(2, "0");
+        document.getElementById("badge-timer").textContent = `⏱️ ${mm}:${ss}`;
+      }, 1000);
+    }
+
+    window.logoutTeam = () => {
+      localStorage.removeItem("starlight_team");
+      currentTeam = null;
+      adminMode = false;
+      if (timerInterval) clearInterval(timerInterval);
+      updateHeaderUI();
+      navigate("/");
+    };
+
+    window.navigate = (path) => {
+      adminMode = false;
+      window.history.pushState({}, "", path);
+      updateHeaderUI();
+      renderRoute();
+    };
+    window.addEventListener("popstate", () => renderRoute());
+
+    async function renderRoute() {
+      if (adminMode) return renderAdminDashboard();
+      const root = document.getElementById("app-root");
+      const path = window.location.pathname;
+      const params = new URLSearchParams(window.location.search);
+
+      if (path === "/robots.txt") {
+        root.innerHTML = `
+          <div class="bg-slate-900 text-emerald-400 font-mono p-6 rounded-2xl shadow-lg">
+            <p>User-agent: *</p>
+            <p>Disallow: /admin</p>
+            <p>Disallow: /secret-warehouse</p>
+          </div>
+          <button onclick="navigate('/')" class="mt-4 px-4 py-2 rounded-lg bg-purple-600 text-white text-sm">← 返回首頁</button>
+        `;
+        return;
+      }
+
+      if (!currentTeam) {
+        root.innerHTML = `
+          <div class="max-w-md mx-auto bg-white rounded-3xl shadow-xl p-8 border border-slate-100">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-purple-600 to-fuchsia-500 flex items-center justify-center text-3xl text-white shadow">🛍️</div>
+            <h2 class="text-2xl font-extrabold text-center text-slate-800 mb-2">星光文具雜貨鋪</h2>
+            <p class="text-sm text-center text-slate-500 mb-6">這是一間真實運作的線上文具商城，裡面暗藏了 <span class="text-purple-600 font-bold">10 個資安漏洞與秘密 Flag</span>！輸入編號與隊名開始偵查任務。</p>
+            <form onsubmit="handleLogin(event)" class="space-y-4">
+              <div>
+                <label class="block text-sm font-bold text-slate-700 mb-1">🔢 編號 *</label>
+                <input id="login-id" type="text" placeholder="例如：01" required class="w-full border border-slate-300 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-purple-500" />
+              </div>
+              <div>
+                <label class="block text-sm font-bold text-slate-700 mb-1">🚩 隊名 *</label>
+                <input id="login-name" type="text" placeholder="例如：星光偵探隊" required class="w-full border border-slate-300 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-purple-500" />
+              </div>
+              <button id="btn-login-submit" type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-700 hover:to-fuchsia-700 text-white font-bold shadow-md">🚀 進入商城開始找 Flag！</button>
+            </form>
+          </div>
+        `;
+        return;
+      }
+
+      if (path === "/" || path === "/index.html") {
+        root.innerHTML = `
+          <div class="space-y-6">
+            <div class="bg-gradient-to-r from-purple-600 to-fuchsia-600 rounded-3xl p-8 text-white shadow-lg">
+              <h2 class="text-3xl font-extrabold mb-2">歡迎光臨星光文具雜貨鋪！✨</h2>
+              <p class="text-purple-100 mb-4">全館文具特惠中，資安小偵探們請仔細探索每個頁面，找出 10 個隱藏的 Flag！</p>
+              <button onclick="navigate('/products')" class="px-5 py-2.5 rounded-xl bg-white text-purple-700 font-bold shadow">立即逛逛商品 →</button>
+            </div>
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+              <h3 class="font-bold text-lg text-purple-700 mb-2">📢 限時公告欄</h3>
+              <p class="text-slate-600 text-sm mb-3">慶祝開學季，全館消費滿 500 元免運費！店長偷偷在下方白色框框留下了一組秘密促銷碼：</p>
+              <div class="border-2 border-dashed border-slate-200 rounded-xl p-4 bg-white">
+                <span class="hidden-ink font-mono text-sm">FLAG{white_ink_sale_2026}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (path === "/products") {
+        root.innerHTML = `
+          <h2 class="text-2xl font-bold text-slate-800 mb-6">🛍️ 精選商品列表</h2>
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+              <div>
+                <span class="text-xs font-bold px-2 py-1 rounded bg-amber-100 text-amber-800">VIP 限量</span>
+                <h3 class="text-xl font-bold mt-2">🌟 神秘限量星光公仔</h3>
+                <p class="text-sm text-slate-500 mt-1">僅限 VIP 會員領取，一般訪客的領取按鈕已停用。</p>
+              </div>
+              <div class="mt-6">
+                <button id="btn-vip-gift" disabled onclick="claimVipGift()" class="w-full py-2.5 rounded-xl bg-purple-600 text-white font-bold disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed">
+                  🎁 領取 VIP 免費贈品
+                </button>
+                <p id="vip-result" class="mt-2 text-sm font-mono text-emerald-700"></p>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+              <span class="text-xs font-bold px-2 py-1 rounded bg-purple-100 text-purple-800">鎮店之寶</span>
+              <h3 class="text-xl font-bold mt-2 mb-3">🖼️ 星光紀念海報（設計師原稿）</h3>
+              <div class="bg-slate-100 rounded-xl p-4 flex justify-center">
+                <svg width="260" height="140" viewBox="0 0 260 140" xmlns="http://www.w3.org/2000/svg" class="rounded-lg shadow">
+                  <metadata>
+                    <desc>設計師隱藏簽名：FLAG{svg_metadata_treasure}</desc>
+                  </metadata>
+                  <rect width="260" height="140" fill="#4c1d95" />
+                  <circle cx="50" cy="40" r="18" fill="#facc15" />
+                  <text x="130" y="78" fill="#ffffff" font-size="20" font-weight="bold" text-anchor="middle">StarLight Poster</text>
+                  <text x="130" y="105" fill="#d8b4fe" font-size="12" text-anchor="middle">Limited Edition 2026</text>
+                </svg>
+              </div>
+              <p class="text-xs text-slate-400 mt-2">提示：圖片裡不只有畫面，有時還藏著設計師的中繼資料。</p>
+            </div>
+          </div>
+        `;
+      } else if (path === "/coupons") {
+        root.innerHTML = `
+          <div class="max-w-lg mx-auto bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+            <h2 class="text-2xl font-bold text-purple-700 mb-2">🎟️ 優惠券兌換專區</h2>
+            <p class="text-sm text-slate-600 mb-4">我們收到一組被凱撒密碼加密（每個字母往後位移 3 格）的神秘折價碼：<strong class="font-mono text-purple-700 bg-purple-50 px-2 py-0.5 rounded">VWDUOLJKW</strong></p>
+            <form onsubmit="redeemCoupon(event)" class="flex gap-2">
+              <input id="coupon-input" type="text" placeholder="請輸入解碼後的英文折價碼" class="flex-1 border border-slate-300 rounded-xl px-4 py-2" required />
+              <button type="submit" class="px-5 py-2 rounded-xl bg-purple-600 text-white font-bold">兌換</button>
+            </form>
+            <p id="coupon-result" class="mt-3 text-sm font-mono font-bold"></p>
+          </div>
+        `;
+      } else if (path === "/cart") {
+        root.innerHTML = `
+          <div class="max-w-2xl mx-auto bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-2xl font-bold text-slate-800">🛒 我的購物車</h2>
+              <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-sm font-bold">💰 錢包餘額：500 元</span>
+            </div>
+            <div id="cart-item" data-price="99999" class="flex items-center justify-between border rounded-xl p-4 mb-4">
+              <div>
+                <h3 class="font-bold text-lg">📦 傳說中的神秘寶箱</h3>
+                <p class="text-sm text-slate-500">單價：<span class="font-bold text-red-600">99,999 元</span></p>
+              </div>
+              <div class="flex items-center gap-2">
+                <label class="text-sm">數量：</label>
+                <input id="cart-qty" type="number" value="1" min="1" class="w-16 border rounded-lg px-2 py-1 text-center" />
+              </div>
+            </div>
+            <button onclick="checkoutCart()" class="w-full py-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold">💳 前往結帳</button>
+            <p id="cart-result" class="mt-3 text-sm font-mono font-bold"></p>
+          </div>
+        `;
+      } else if (path === "/member") {
+        root.innerHTML = `
+          <div class="max-w-2xl mx-auto space-y-6">
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+              <h2 class="text-2xl font-bold text-slate-800 mb-3">👤 會員中心</h2>
+              <p class="text-sm text-slate-600 mb-4">歡迎回來，<strong>${escapeHtml(currentTeam.name)}</strong>！</p>
+              <button onclick="navigate('/order?id=102')" class="px-4 py-2 rounded-xl bg-purple-100 text-purple-800 font-bold hover:bg-purple-200">📦 查看我的訂單 (#102)</button>
+            </div>
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+              <h3 class="text-lg font-bold text-amber-700 mb-2">🔐 店長專屬保險箱</h3>
+              <p class="text-sm text-slate-500 mb-4">僅限身分為 <code class="bg-slate-100 px-1 rounded">admin</code> 的店長開啟。</p>
+              <div id="vault-box" class="p-4 rounded-xl bg-slate-50 text-sm font-mono">檢查權限中...</div>
+            </div>
+          </div>
+        `;
+        const res = await fetch("/api/ctf?action=vault");
+        const data = await res.json();
+        const box = document.getElementById("vault-box");
+        if (box) {
+          box.innerHTML = data.authorized
+            ? `<span class="text-emerald-700 font-bold">✅ 歡迎店長！保險箱機密：${escapeHtml(data.flag)}</span>`
+            : `<span class="text-red-600">❌ ${escapeHtml(data.msg)}</span>`;
+        }
+      } else if (path === "/order") {
+        const orderId = params.get("id") || "102";
+        root.innerHTML = `<div class="max-w-lg mx-auto bg-white rounded-2xl p-6 border shadow-sm">載入訂單 #${escapeHtml(orderId)} 中...</div>`;
+        const res = await fetch(`/api/ctf?action=order&id=${encodeURIComponent(orderId)}`);
+        const data = await res.json();
+        root.innerHTML = `
+          <div class="max-w-lg mx-auto bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-2">
+            <h2 class="text-xl font-bold text-purple-700">📦 訂單明細 #${escapeHtml(data.id)}</h2>
+            <p class="text-sm"><strong>訂購人：</strong>${escapeHtml(data.owner)}</p>
+            <p class="text-sm"><strong>商品：</strong>${escapeHtml(data.item)}</p>
+            <p class="text-sm"><strong>備註：</strong><span class="font-mono text-emerald-700 font-bold">${escapeHtml(data.note)}</span></p>
+            <button onclick="navigate('/member')" class="mt-4 px-4 py-2 rounded-lg bg-slate-100 text-sm">← 返回會員中心</button>
+          </div>
+        `;
+      } else if (path === "/secret-warehouse") {
+        const res = await fetch("/api/ctf?action=warehouse");
+        const data = await res.json();
+        root.innerHTML = `
+          <div class="max-w-lg mx-auto bg-slate-900 text-white rounded-2xl p-8 shadow-xl text-center">
+            <h2 class="text-2xl font-bold text-amber-400 mb-3">🏚️ 星光秘密倉庫</h2>
+            <p class="text-slate-300 text-sm mb-4">恭喜你透過 robots.txt 找到這個未公開路徑！</p>
+            <div class="bg-slate-800 p-4 rounded-xl font-mono text-emerald-400 font-bold">${escapeHtml(data.flag)}</div>
+          </div>
+        `;
+      } else if (path === "/support") {
+        root.innerHTML = `
+          <div class="max-w-lg mx-auto bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+            <h2 class="text-2xl font-bold text-purple-700 mb-2">🤖 星光客服機器人</h2>
+            <div id="chat-log" class="bg-slate-50 rounded-xl p-4 h-48 overflow-y-auto text-sm space-y-2 mb-4 border">
+              <div class="text-purple-800"><strong>機器人：</strong>你好！說出通關密語我才會給你機密旗幟。隨便說點什麼我可以給你數字提示喔！</div>
+            </div>
+            <form onsubmit="sendSupportMsg(event)" class="flex gap-2">
+              <input id="support-input" type="text" placeholder="輸入訊息..." class="flex-1 border rounded-xl px-4 py-2" required />
+              <button type="submit" class="px-5 py-2 rounded-xl bg-purple-600 text-white font-bold">傳送</button>
+            </form>
+          </div>
+        `;
+      } else {
+        root.innerHTML = `<div class="text-center py-12"><h2 class="text-2xl font-bold mb-2">404 找不到頁面</h2><button onclick="navigate('/')" class="px-4 py-2 rounded-lg bg-purple-600 text-white">回首頁</button></div>`;
+      }
+    }
+
+    window.handleLogin = async (e) => {
+      e.preventDefault();
+      if (!dbReady) return alert("資料庫尚未連線完成，請稍候再試！");
+      const id = document.getElementById("login-id").value.trim();
+      const name = document.getElementById("login-name").value.trim();
+      const btn = document.getElementById("btn-login-submit");
+      btn.disabled = true;
+      btn.textContent = "⏳ 載入商城進度中...";
+      try {
+        await loadTeamData(id, name);
+      } catch (err) {
+        alert("登入失敗：" + err.message);
+        btn.disabled = false;
+        btn.textContent = "🚀 進入商城開始找 Flag！";
+      }
+    };
+
+    window.claimVipGift = async () => {
+      const res = await fetch("/api/ctf?action=claim_vip", { method: "POST" });
+      const data = await res.json();
+      document.getElementById("vip-result").textContent = "🎉 領取成功！贈品序號：" + data.flag;
+    };
+
+    window.checkoutCart = async () => {
+      const itemEl = document.getElementById("cart-item");
+      const price = Number(itemEl.getAttribute("data-price"));
+      const qty = Number(document.getElementById("cart-qty").value);
+      const res = await fetch("/api/ctf?action=checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ price, qty })
+      });
+      const data = await res.json();
+      const el = document.getElementById("cart-result");
+      el.className = data.success ? "mt-3 text-sm font-mono font-bold text-emerald-700" : "mt-3 text-sm font-bold text-red-600";
+      el.textContent = data.success ? "🎉 結帳成功！寶箱打開了：" + data.flag : "❌ " + data.msg;
+    };
+
+    window.redeemCoupon = async (e) => {
+      e.preventDefault();
+      const code = document.getElementById("coupon-input").value;
+      const res = await fetch("/api/ctf?action=coupon", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code })
+      });
+      const data = await res.json();
+      const el = document.getElementById("coupon-result");
+      el.className = data.success ? "mt-3 text-sm font-mono font-bold text-emerald-700" : "mt-3 text-sm font-bold text-red-600";
+      el.textContent = data.success ? "🎉 兌換成功：" + data.flag : "❌ " + data.msg;
+    };
+
+    window.sendSupportMsg = async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("support-input");
+      const msg = input.value.trim();
+      input.value = "";
+      const log = document.getElementById("chat-log");
+      log.innerHTML += `<div class="text-right text-slate-700"><strong>你：</strong>${escapeHtml(msg)}</div>`;
+      const res = await fetch("/api/ctf?action=support", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ msg })
+      });
+      const data = await res.json();
+      log.innerHTML += `<div class="text-purple-800"><strong>機器人：</strong>${escapeHtml(data.reply)}</div>`;
+      log.scrollTop = log.scrollHeight;
+    };
+
+    window.openBackpack = () => {
+      document.getElementById("backpack-modal").classList.remove("hidden");
+      renderBackpackGrid();
+      renderBackpackQuestion();
+    };
+    window.closeBackpack = () => document.getElementById("backpack-modal").classList.add("hidden");
+
+    function renderBackpackGrid() {
+      const grid = document.getElementById("q-grid");
+      grid.innerHTML = PUBLIC_QUESTIONS.map(q => {
+        const solved = !!currentTeam?.solved?.[q.id];
+        const active = selectedQ === q.id;
+        return `<button onclick="selectQuestion(${q.id})" class="py-2 rounded-xl font-bold text-sm border transition ${
+          active ? "bg-purple-600 text-white border-purple-600" :
+          solved ? "bg-emerald-100 text-emerald-800 border-emerald-300" :
+          "bg-slate-50 text-slate-700 border-slate-200 hover:bg-purple-50"
+        }">${q.id}${solved ? "✓" : ""}</button>`;
+      }).join("");
+    }
+
+    window.selectQuestion = (id) => {
+      selectedQ = id;
+      document.getElementById("flag-feedback").textContent = "";
+      document.getElementById("flag-input").value = "";
+      renderBackpackGrid();
+      renderBackpackQuestion();
+    };
+
+    function renderBackpackQuestion() {
+      const q = PUBLIC_QUESTIONS.find(x => x.id === selectedQ);
+      const solved = !!currentTeam?.solved?.[selectedQ];
+      document.getElementById("bp-q-title").textContent = q.title;
+      const st = document.getElementById("bp-q-status");
+      st.textContent = solved ? "✅ 已破解" : "🔍 尚未破解";
+      st.className = solved ? "text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800" : "text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800";
+
+      const level = Number(hintLevels[selectedQ] || 0);
+      const hintsEl = document.getElementById("bp-hints");
+      if (level === 0) {
+        hintsEl.innerHTML = `<p class="text-slate-400 text-xs">💡 老師尚未開放此題提示，請先自行探索！</p>`;
+      } else {
+        hintsEl.innerHTML = q.hints.slice(0, level).map((h, i) =>
+          `<div class="bg-white p-2.5 rounded-lg border border-purple-100 text-slate-700"><span class="font-bold text-purple-600">提示 ${i + 1}：</span>${escapeHtml(h)}</div>`
+        ).join("");
+      }
+    }
+
+    window.submitFlag = async (e) => {
+      e.preventDefault();
+      if (!currentTeam) return;
+      const input = document.getElementById("flag-input").value.trim();
+      const fb = document.getElementById("flag-feedback");
+      if (currentTeam.solved?.[selectedQ]) {
+        fb.className = "mt-3 text-sm font-bold text-emerald-600";
+        fb.textContent = "✅ 這一題已經得分囉！請挑戰其他題號。";
+        return;
+      }
+
+      const res = await fetch("/api/ctf?action=verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ qId: selectedQ, flag: input })
+      });
+      const data = await res.json();
+
+      if (data.correct) {
+        currentTeam.solved = currentTeam.solved || {};
+        currentTeam.solved[selectedQ] = Math.floor((Date.now() - currentTeam.startTime) / 1000);
+        currentTeam.score = Object.keys(currentTeam.solved).length * 100;
+        currentTeam.lastActive = Date.now();
+        await setDoc(doc(db, "teams", currentTeam.key), currentTeam);
+        updateHeaderUI();
+        renderBackpackGrid();
+        renderBackpackQuestion();
+        fb.className = "mt-3 text-sm font-bold text-emerald-600";
+        fb.textContent = "🎉 恭喜答對！獲得 100 分！";
+      } else {
+        currentTeam.wrong = currentTeam.wrong || {};
+        currentTeam.wrong[selectedQ] = (currentTeam.wrong[selectedQ] || 0) + 1;
+        await setDoc(doc(db, "teams", currentTeam.key), currentTeam);
+        fb.className = "mt-3 text-sm font-bold text-red-600";
+        fb.textContent = "❌ Flag 不正確，請確認是否選對題號或格式是否正確！";
+      }
+    };
+
+    window.openAdminModal = () => {
+      if (adminMode) return renderAdminDashboard();
+      document.getElementById("admin-login-modal").classList.remove("hidden");
+      document.getElementById("admin-login-err").classList.add("hidden");
+      document.getElementById("admin-pwd-input").value = "";
+    };
+    window.closeAdminModal = () => document.getElementById("admin-login-modal").classList.add("hidden");
+
+    window.adminLogin = async (e) => {
+      e.preventDefault();
+      const password = document.getElementById("admin-pwd-input").value;
+      const res = await fetch("/api/ctf?action=admin_login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        teacherQuestions = data.questions;
+        adminMode = true;
+        closeAdminModal();
+        updateHeaderUI();
+        await loadAllTeams();
+        renderAdminDashboard();
+      } else {
+        const err = document.getElementById("admin-login-err");
+        err.textContent = data.msg || "密碼錯誤";
+        err.classList.remove("hidden");
+      }
+    };
+
+    async function loadAllTeams() {
+      const snap = await getDocs(collection(db, "teams"));
+      allTeamsCache = snap.docs.map(d => d.data()).sort((a, b) => (b.score || 0) - (a.score || 0));
+    }
+
+    window.refreshAdminTeams = async () => {
+      await loadAllTeams();
+      renderAdminDashboard();
+    };
+
+    window.setHintLevel = async (qId, level) => {
+      hintLevels[qId] = level;
+      await setDoc(doc(db, "settings", "hints"), hintLevels);
+    };
+
+    window.setAllHints = async (level) => {
+      for (let i = 1; i <= 10; i++) hintLevels[i] = level;
+      await setDoc(doc(db, "settings", "hints"), hintLevels);
+    };
+
+    window.resetAllData = async () => {
+      if (!confirm("確定要清除所有學生隊伍成績並重置提示嗎？此操作無法復原！")) return;
+      const snap = await getDocs(collection(db, "teams"));
+      for (const d of snap.docs) await deleteDoc(d.ref);
+      await setAllHints(0);
+      await loadAllTeams();
+      renderAdminDashboard();
+      alert("已清除所有資料！");
+    };
+
+    window.exportCSV = () => {
+      const rows = [["編號", "隊名", "總分", "解出題數", "總錯誤次數"]];
+      allTeamsCache.forEach(t => {
+        const solvedCount = Object.keys(t.solved || {}).length;
+        const wrongSum = Object.values(t.wrong || {}).reduce((a, b) => a + b, 0);
+        rows.push([t.id, t.name, t.score || 0, solvedCount, wrongSum]);
+      });
+      const csv = "\uFEFF" + rows.map(r => r.join(",")).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      a.download = "starlight_ctf_scores.csv";
+      a.click();
+    };
+
+    function renderAdminDashboard() {
+      const root = document.getElementById("app-root");
+      const teamRows = allTeamsCache.map(t => {
+        const solvedCount = Object.keys(t.solved || {}).length;
+        const wrongSum = Object.values(t.wrong || {}).reduce((a, b) => a + b, 0);
+        return `
+          <tr class="border-b">
+            <td class="py-2 px-3 font-mono">${escapeHtml(t.id)}</td>
+            <td class="py-2 px-3 font-bold">${escapeHtml(t.name)}</td>
+            <td class="py-2 px-3 text-purple-700 font-bold">${t.score || 0} 分</td>
+            <td class="py-2 px-3">${solvedCount} / 10</td>
+            <td class="py-2 px-3 text-red-600">${wrongSum} 次</td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="5" class="py-6 text-center text-slate-400">目前尚無隊伍資料</td></tr>`;
+
+      const hintCards = teacherQuestions.map(q => {
+        const cur = Number(hintLevels[q.id] || 0);
+        return `
+          <div class="bg-white border border-slate-200 rounded-xl p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div>
+                <h4 class="font-bold text-slate-800">第 ${q.id} 題：${escapeHtml(q.title)}</h4>
+                <p class="text-xs font-mono text-emerald-700">標準解答：${escapeHtml(q.flag)}</p>
+              </div>
+              <div class="flex gap-1 text-xs">
+                ${[0, 1, 2, 3].map(lv => `
+                  <button onclick="setHintLevel(${q.id}, ${lv})" class="px-2.5 py-1 rounded-lg font-bold border ${cur === lv ? "bg-purple-600 text-white border-purple-600" : "bg-slate-50 text-slate-600"}">
+                    ${lv === 0 ? "關閉" : "開至提示 " + lv}
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+            <div class="space-y-1 text-xs text-slate-600">
+              ${q.hints.map((h, i) => `<p><strong>提示 ${i + 1}：</strong>${escapeHtml(h)}</p>`).join("")}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      root.innerHTML = `
+        <div class="space-y-8">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-2xl font-extrabold text-purple-800">👨‍🏫 教師管理後台</h2>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="refreshAdminTeams()" class="px-3 py-2 rounded-lg bg-slate-200 text-sm font-bold">🔄 重新整理成績</button>
+              <button onclick="exportCSV()" class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-sm font-bold">📥 匯出 CSV</button>
+              <button onclick="resetAllData()" class="px-3 py-2 rounded-lg bg-red-600 text-white text-sm font-bold">🗑️ 一鍵清除資料</button>
+              <button onclick="navigate('/')" class="px-3 py-2 rounded-lg bg-purple-600 text-white text-sm font-bold">← 返回商城</button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-600 border-b">
+                <tr>
+                  <th class="py-3 px-3">編號</th>
+                  <th class="py-3 px-3">隊名</th>
+                  <th class="py-3 px-3">分數</th>
+                  <th class="py-3 px-3">進度</th>
+                  <th class="py-3 px-3">錯誤次數</th>
+                </tr>
+              </thead>
+              <tbody>${teamRows}</tbody>
+            </table>
+          </div>
+
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="text-xl font-bold text-slate-800">💡 10 題提示控制中心與解答</h3>
+              <div class="flex gap-1.5 text-xs">
+                <button onclick="setAllHints(0)" class="px-3 py-1.5 rounded-lg bg-slate-200 font-bold">全部關閉</button>
+                <button onclick="setAllHints(1)" class="px-3 py-1.5 rounded-lg bg-purple-100 text-purple-800 font-bold">全開提示 1</button>
+                <button onclick="setAllHints(2)" class="px-3 py-1.5 rounded-lg bg-purple-200 text-purple-900 font-bold">全開提示 1~2</button>
+                <button onclick="setAllHints(3)" class="px-3 py-1.5 rounded-lg bg-purple-600 text-white font-bold">全部開啟</button>
+              </div>
+            </div>
+            <div class="space-y-3">${hintCards}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    initFirebase();
+  </script>
+</body>
+</html>
