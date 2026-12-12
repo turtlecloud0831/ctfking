@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>星光文具雜貨鋪 StarLight Shop — CTF 資安演練</title>
+  <title>南水星玉誕生所 StarJade Studio — CTF 資安演練</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { font-family: "Noto Sans TC", system-ui, -apple-system, sans-serif; }
     .hidden-ink { color: #ffffff; background: #ffffff; user-select: text; }
-    .hidden-ink::selection { background: #7c3aed; color: #ffffff; }
+    .hidden-ink::selection { background: #0f766e; color: #ffffff; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
@@ -17,16 +17,16 @@
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
     <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3 cursor-pointer" onclick="navigate('/')">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 to-fuchsia-500 flex items-center justify-center text-white text-xl shadow">✨</div>
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-600 to-emerald-500 flex items-center justify-center text-white text-xl shadow">💎</div>
         <div>
-          <h1 class="font-bold text-lg text-purple-700 leading-tight">星光文具雜貨鋪 StarLight Shop</h1>
-          <p class="text-xs text-slate-500">校園嚴選文具・線上購物商城</p>
+          <h1 class="font-bold text-lg text-teal-800 leading-tight">南水星玉誕生所 StarJade Studio</h1>
+          <p class="text-xs text-slate-500">嚴選星玉文創・線上誕生工坊</p>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2 text-sm">
         <span id="db-status" class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-medium">🟠 連線中...</span>
-        <div id="user-badge" class="hidden items-center gap-2 px-3 py-1 rounded-full bg-purple-50 text-purple-800 border border-purple-200 font-medium">
+        <div id="user-badge" class="hidden items-center gap-2 px-3 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200 font-medium">
           <span id="badge-team"></span>
           <span>|</span>
           <span id="badge-score">🏆 0分</span>
@@ -34,19 +34,19 @@
           <span id="badge-timer">⏱️ 00:00</span>
         </div>
         <button id="btn-logout" onclick="logoutTeam()" class="hidden px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium">🚪 登出</button>
-        <button onclick="openAdminModal()" class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-medium shadow-sm">👨‍🏫 教師後台</button>
+        <button onclick="openAdminModal()" class="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-medium shadow-sm">👨‍🏫 教師後台</button>
       </div>
     </div>
 
-    <!-- 商城主選單（登入後顯示） -->
-    <nav id="shop-nav" class="hidden bg-purple-700 text-white">
+    <!-- 主選單（登入後顯示） -->
+    <nav id="shop-nav" class="hidden bg-teal-700 text-white">
       <div class="max-w-6xl mx-auto px-4 flex flex-wrap gap-1 py-1.5 text-sm font-medium">
-        <button onclick="navigate('/')" class="px-3 py-1.5 rounded-lg hover:bg-purple-600">🏠 首頁</button>
-        <button onclick="navigate('/products')" class="px-3 py-1.5 rounded-lg hover:bg-purple-600">🛍️ 商品列表</button>
-        <button onclick="navigate('/coupons')" class="px-3 py-1.5 rounded-lg hover:bg-purple-600">🎟️ 優惠券專區</button>
-        <button onclick="navigate('/cart')" class="px-3 py-1.5 rounded-lg hover:bg-purple-600">🛒 購物車</button>
-        <button onclick="navigate('/member')" class="px-3 py-1.5 rounded-lg hover:bg-purple-600">👤 會員中心</button>
-        <button onclick="navigate('/support')" class="px-3 py-1.5 rounded-lg hover:bg-purple-600">🤖 客服中心</button>
+        <button onclick="navigate('/')" class="px-3 py-1.5 rounded-lg hover:bg-teal-600">🏠 首頁</button>
+        <button onclick="navigate('/products')" class="px-3 py-1.5 rounded-lg hover:bg-teal-600">💎 星玉列表</button>
+        <button onclick="navigate('/coupons')" class="px-3 py-1.5 rounded-lg hover:bg-teal-600">🎟️ 優惠券專區</button>
+        <button onclick="navigate('/cart')" class="px-3 py-1.5 rounded-lg hover:bg-teal-600">🛒 購物車</button>
+        <button onclick="navigate('/member')" class="px-3 py-1.5 rounded-lg hover:bg-teal-600">👤 會員中心</button>
+        <button onclick="navigate('/support')" class="px-3 py-1.5 rounded-lg hover:bg-teal-600">🤖 客服中心</button>
       </div>
     </nav>
   </header>
@@ -56,12 +56,12 @@
 
   <!-- 頁尾（內含第 2 題 HTML 註解線索） -->
   <footer class="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-400 mt-auto">
-    <p>© 2026 星光文具雜貨鋪 StarLight Shop — 資安攻防教學演練專用網站</p>
+    <p>© 2026 南水星玉誕生所 StarJade Studio — 資安攻防教學演練專用網站</p>
     <!-- 工程師備忘錄：正式上線前記得刪掉這行測試旗幟 -> FLAG{html_comment_secret} -->
   </footer>
 
   <!-- 懸浮偵探背包按鈕 -->
-  <button id="btn-backpack" onclick="openBackpack()" class="hidden fixed bottom-6 right-6 z-40 px-5 py-3.5 rounded-full bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-700 hover:to-fuchsia-700 text-white font-bold shadow-xl flex items-center gap-2 transition transform hover:scale-105">
+  <button id="btn-backpack" onclick="openBackpack()" class="hidden fixed bottom-6 right-6 z-40 px-5 py-3.5 rounded-full bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-bold shadow-xl flex items-center gap-2 transition transform hover:scale-105">
     🎒 偵探背包 / 提交 Flag
   </button>
 
@@ -69,29 +69,26 @@
   <div id="backpack-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6">
       <div class="flex items-center justify-between border-b pb-3 mb-4">
-        <h2 class="text-xl font-bold text-purple-700">🎒 偵探背包 — 選擇題號提交 Flag</h2>
+        <h2 class="text-xl font-bold text-teal-800">🎒 偵探背包 — 選擇題號提交 Flag</h2>
         <button onclick="closeBackpack()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
       </div>
 
-      <!-- 1~10 快速選題按鈕 -->
       <div class="mb-4">
         <label class="block text-sm font-semibold text-slate-700 mb-2">選擇題號：</label>
         <div id="q-grid" class="grid grid-cols-5 sm:grid-cols-10 gap-2"></div>
       </div>
 
-      <!-- 目前選中題目資訊 -->
-      <div class="bg-purple-50 border border-purple-200 rounded-xl p-4 mb-4">
+      <div class="bg-teal-50 border border-teal-200 rounded-xl p-4 mb-4">
         <div class="flex items-center justify-between mb-1">
-          <span id="bp-q-title" class="font-bold text-purple-900"></span>
+          <span id="bp-q-title" class="font-bold text-teal-900"></span>
           <span id="bp-q-status" class="text-xs font-bold px-2 py-0.5 rounded-full"></span>
         </div>
         <div id="bp-hints" class="mt-3 space-y-2 text-sm"></div>
       </div>
 
-      <!-- 提交表單 -->
       <form onsubmit="submitFlag(event)" class="flex flex-col sm:flex-row gap-2">
-        <input id="flag-input" type="text" placeholder="請輸入找到的 FLAG{...}" class="flex-1 border border-slate-300 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-purple-500" required />
-        <button id="btn-submit-flag" type="submit" class="px-6 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold">送出驗證</button>
+        <input id="flag-input" type="text" placeholder="請輸入找到的 FLAG{...}" class="flex-1 border border-slate-300 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-teal-500" required />
+        <button id="btn-submit-flag" type="submit" class="px-6 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold">送出驗證</button>
       </form>
       <p id="flag-feedback" class="mt-3 text-sm font-medium min-h-[1.25rem]"></p>
     </div>
@@ -100,13 +97,13 @@
   <!-- 教師後台登入 Modal -->
   <div id="admin-login-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl">
-      <h2 class="text-lg font-bold text-purple-700 mb-3">👨‍🏫 教師管理後台登入</h2>
+      <h2 class="text-lg font-bold text-teal-800 mb-3">👨‍🏫 教師管理後台登入</h2>
       <form onsubmit="adminLogin(event)" class="space-y-3">
-        <input id="admin-pwd-input" type="password" placeholder="請輸入管理者密碼" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-purple-500" required />
+        <input id="admin-pwd-input" type="password" placeholder="請輸入管理者密碼" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-teal-500" required />
         <p id="admin-login-err" class="text-sm text-red-600 hidden"></p>
         <div class="flex justify-end gap-2">
           <button type="button" onclick="closeAdminModal()" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700">取消</button>
-          <button type="submit" class="px-4 py-2 rounded-lg bg-purple-600 text-white font-bold">登入</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-teal-700 text-white font-bold">登入</button>
         </div>
       </form>
     </div>
@@ -130,14 +127,14 @@
     const PUBLIC_QUESTIONS = [
       { id: 1, title: "第 1 題：隱形文字（首頁公告欄）", hints: ["看看首頁的限時公告欄，白色框框裡好像藏著字。", "試著用滑鼠在空白處拖曳反白。", "反白後看到的文字就是答案。"] },
       { id: 2, title: "第 2 題：HTML 原始碼註解（頁尾）", hints: ["工程師寫網頁時留下的備忘錄，畫面看不到。", "按 Ctrl+U 檢視網頁原始碼，搜尋 footer 或 <!--。", "在頁尾註解標籤裡面即可找到 Flag。"] },
-      { id: 3, title: "第 3 題：解鎖停用按鈕（商品頁）", hints: ["限量公仔的 VIP 贈品按鈕變成灰色不能點。", "對灰色按鈕按右鍵 → 檢查（F12）。", "刪除 <button> 上的 disabled 屬性後點擊即可領取。"] },
-      { id: 4, title: "第 4 題：前端價格竄改（購物車）", hints: ["神秘寶箱 99,999 元，但錢包只有 500 元。", "按 F12 檢查購物車商品的 HTML 屬性。", "將 data-price 改成 100 以下再按結帳。"] },
-      { id: 5, title: "第 5 題：凱撒密碼（優惠券專區）", hints: ["折價碼是一串被位移過的英文字母（VWDUOLJKW）。", "嘗試將每個字母往前推 3 格（凱撒密碼）。", "解出正確英文單字後輸入兌換即可。"] },
-      { id: 6, title: "第 6 題：robots.txt 路徑外洩", hints: ["網站有公開檔案用來告訴搜尋引擎別抓哪些路徑。", "在瀏覽器網址列後方加上 /robots.txt。", "前往裡面提到的秘密倉庫路徑。"] },
-      { id: 7, title: "第 7 題：IDOR 越權查詢（我的訂單）", hints: ["點開我的訂單後，注意瀏覽器上方的網址列。", "網址結尾是 /order?id=102。", "把網址改成 /order?id=101 就能看到店長的機密訂單。"] },
-      { id: 8, title: "第 8 題：SVG 圖片 Metadata（商品頁）", hints: ["鎮店之寶海報裡藏著設計師的備註。", "對海報圖片按右鍵 → 檢查（F12）。", "展開 <svg> 裡面的 <metadata> 與 <desc> 標籤。"] },
-      { id: 9, title: "第 9 題：A1Z26 數字密碼（客服中心）", hints: ["跟客服機器人對話，他會給出一串數字線索。", "這是 A1Z26 密碼（A=1, B=2 ... Z=26）。", "將數字還原成英文單字傳給客服即可。"] },
-      { id: 10, title: "第 10 題：Cookie 身分偽造（會員中心）", hints: ["網站靠瀏覽器的 Cookie 判斷你是訪客還是店長。", "按 F12 → Application（應用程式）→ Cookies。", "將 role 從 guest 改成 admin 後重新整理。"] }
+      { id: 3, title: "第 3 題：解鎖停用按鈕（星玉列表）", hints: ["限量南水星玉吊飾的 VIP 贈品按鈕變成灰色不能點。", "對灰色按鈕按右鍵 → 檢查（F12）。", "刪除 <button> 上的 disabled 屬性後點擊即可領取。"] },
+      { id: 4, title: "第 4 題：前端價格竄改（購物車）", hints: ["傳說星玉寶箱 99,999 元，但錢包只有 500 元。", "按 F12 檢查購物車商品的 HTML 屬性。", "將 data-price 改成 100 以下再按結帳。"] },
+      { id: 5, title: "第 5 題：凱撒密碼（優惠券專區）", hints: ["折價碼是一串被位移過的英文字母（VWDUMDGH）。", "嘗試將每個字母往前推 3 格（凱撒密碼）。", "解出正確英文單字後輸入兌換即可。"] },
+      { id: 6, title: "第 6 題：robots.txt 路徑外洩", hints: ["網站有公開檔案用來告訴搜尋引擎別抓哪些路徑。", "在瀏覽器網址列後方加上 /robots.txt。", "前往裡面提到的秘密寶庫路徑。"] },
+      { id: 7, title: "第 7 題：IDOR 越權查詢（我的訂單）", hints: ["點開我的訂單後，注意瀏覽器上方的網址列。", "網址結尾是 /order?id=102。", "把網址改成 /order?id=101 就能看到所長的機密訂單。"] },
+      { id: 8, title: "第 8 題：SVG 圖片 Metadata（星玉列表）", hints: ["南水星玉誕生紀念海報裡藏著設計師的備註。", "對海報圖片按右鍵 → 檢查（F12）。", "展開 <svg> 裡面的 <metadata> 與 <desc> 標籤。"] },
+      { id: 9, title: "第 9 題：A1Z26 數字密碼（客服中心）", hints: ["跟星玉客服機器人對話，他會給出一串數字線索。", "這是 A1Z26 密碼（A=1, B=2 ... Z=26）。", "將數字還原成英文單字傳給客服即可。"] },
+      { id: 10, title: "第 10 題：Cookie 身分偽造（會員中心）", hints: ["網站靠瀏覽器的 Cookie 判斷你是訪客還是所長。", "按 F12 → Application（應用程式）→ Cookies。", "將 role 從 guest 改成 admin 後重新整理。"] }
     ];
 
     function escapeHtml(str) {
@@ -182,7 +179,7 @@
           if (adminMode) renderAdminDashboard();
         });
 
-        const saved = localStorage.getItem("starlight_team");
+        const saved = localStorage.getItem("starjade_team");
         if (saved) {
           const { id, name } = JSON.parse(saved);
           await loadTeamData(id, name);
@@ -214,7 +211,7 @@
         };
         await setDoc(ref, currentTeam);
       }
-      localStorage.setItem("starlight_team", JSON.stringify({ id, name }));
+      localStorage.setItem("starjade_team", JSON.stringify({ id, name }));
       updateHeaderUI();
       startTimer();
       renderRoute();
@@ -246,7 +243,7 @@
     }
 
     window.logoutTeam = () => {
-      localStorage.removeItem("starlight_team");
+      localStorage.removeItem("starjade_team");
       currentTeam = null;
       adminMode = false;
       if (timerInterval) clearInterval(timerInterval);
@@ -275,7 +272,7 @@
             <p>Disallow: /admin</p>
             <p>Disallow: /secret-warehouse</p>
           </div>
-          <button onclick="navigate('/')" class="mt-4 px-4 py-2 rounded-lg bg-purple-600 text-white text-sm">← 返回首頁</button>
+          <button onclick="navigate('/')" class="mt-4 px-4 py-2 rounded-lg bg-teal-700 text-white text-sm">← 返回首頁</button>
         `;
         return;
       }
@@ -283,19 +280,19 @@
       if (!currentTeam) {
         root.innerHTML = `
           <div class="max-w-md mx-auto bg-white rounded-3xl shadow-xl p-8 border border-slate-100">
-            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-purple-600 to-fuchsia-500 flex items-center justify-center text-3xl text-white shadow">🛍️</div>
-            <h2 class="text-2xl font-extrabold text-center text-slate-800 mb-2">星光文具雜貨鋪</h2>
-            <p class="text-sm text-center text-slate-500 mb-6">這是一間真實運作的線上文具商城，裡面暗藏了 <span class="text-purple-600 font-bold">10 個資安漏洞與秘密 Flag</span>！輸入編號與隊名開始偵查任務。</p>
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-500 flex items-center justify-center text-3xl text-white shadow">💎</div>
+            <h2 class="text-2xl font-extrabold text-center text-slate-800 mb-2">南水星玉誕生所</h2>
+            <p class="text-sm text-center text-slate-500 mb-6">這是一間真實運作的線上星玉文創商城，裡面暗藏了 <span class="text-teal-700 font-bold">10 個資安漏洞與秘密 Flag</span>！輸入編號與隊名開始偵查任務。</p>
             <form onsubmit="handleLogin(event)" class="space-y-4">
               <div>
                 <label class="block text-sm font-bold text-slate-700 mb-1">🔢 編號 *</label>
-                <input id="login-id" type="text" placeholder="例如：01" required class="w-full border border-slate-300 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-purple-500" />
+                <input id="login-id" type="text" placeholder="例如：01" required class="w-full border border-slate-300 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-teal-500" />
               </div>
               <div>
                 <label class="block text-sm font-bold text-slate-700 mb-1">🚩 隊名 *</label>
-                <input id="login-name" type="text" placeholder="例如：星光偵探隊" required class="w-full border border-slate-300 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-purple-500" />
+                <input id="login-name" type="text" placeholder="例如：南水偵探隊" required class="w-full border border-slate-300 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-teal-500" />
               </div>
-              <button id="btn-login-submit" type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-700 hover:to-fuchsia-700 text-white font-bold shadow-md">🚀 進入商城開始找 Flag！</button>
+              <button id="btn-login-submit" type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-bold shadow-md">🚀 進入誕生所開始找 Flag！</button>
             </form>
           </div>
         `;
@@ -305,50 +302,50 @@
       if (path === "/" || path === "/index.html") {
         root.innerHTML = `
           <div class="space-y-6">
-            <div class="bg-gradient-to-r from-purple-600 to-fuchsia-600 rounded-3xl p-8 text-white shadow-lg">
-              <h2 class="text-3xl font-extrabold mb-2">歡迎光臨星光文具雜貨鋪！✨</h2>
-              <p class="text-purple-100 mb-4">全館文具特惠中，資安小偵探們請仔細探索每個頁面，找出 10 個隱藏的 Flag！</p>
-              <button onclick="navigate('/products')" class="px-5 py-2.5 rounded-xl bg-white text-purple-700 font-bold shadow">立即逛逛商品 →</button>
+            <div class="bg-gradient-to-r from-teal-700 to-emerald-600 rounded-3xl p-8 text-white shadow-lg">
+              <h2 class="text-3xl font-extrabold mb-2">歡迎光臨南水星玉誕生所！💎</h2>
+              <p class="text-teal-100 mb-4">全館星玉文創特惠中，資安小偵探們請仔細探索每個頁面，找出 10 個隱藏的 Flag！</p>
+              <button onclick="navigate('/products')" class="px-5 py-2.5 rounded-xl bg-white text-teal-800 font-bold shadow">立即鑑賞星玉商品 →</button>
             </div>
             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-              <h3 class="font-bold text-lg text-purple-700 mb-2">📢 限時公告欄</h3>
-              <p class="text-slate-600 text-sm mb-3">慶祝開學季，全館消費滿 500 元免運費！店長偷偷在下方白色框框留下了一組秘密促銷碼：</p>
+              <h3 class="font-bold text-lg text-teal-800 mb-2">📢 限時公告欄</h3>
+              <p class="text-slate-600 text-sm mb-3">慶祝誕生所開幕，全館消費滿 500 元免運費！所長偷偷在下方白色框框留下了一組秘密促銷碼：</p>
               <div class="border-2 border-dashed border-slate-200 rounded-xl p-4 bg-white">
-                <span class="hidden-ink font-mono text-sm">FLAG{white_ink_sale_2026}</span>
+                <span class="hidden-ink font-mono text-sm">FLAG{white_ink_jade_2026}</span>
               </div>
             </div>
           </div>
         `;
       } else if (path === "/products") {
         root.innerHTML = `
-          <h2 class="text-2xl font-bold text-slate-800 mb-6">🛍️ 精選商品列表</h2>
+          <h2 class="text-2xl font-bold text-slate-800 mb-6">💎 精選星玉商品列表</h2>
           <div class="grid md:grid-cols-2 gap-6">
             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
               <div>
                 <span class="text-xs font-bold px-2 py-1 rounded bg-amber-100 text-amber-800">VIP 限量</span>
-                <h3 class="text-xl font-bold mt-2">🌟 神秘限量星光公仔</h3>
+                <h3 class="text-xl font-bold mt-2">🌟 神秘限量南水星玉吊飾</h3>
                 <p class="text-sm text-slate-500 mt-1">僅限 VIP 會員領取，一般訪客的領取按鈕已停用。</p>
               </div>
               <div class="mt-6">
-                <button id="btn-vip-gift" disabled onclick="claimVipGift()" class="w-full py-2.5 rounded-xl bg-purple-600 text-white font-bold disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed">
-                  🎁 領取 VIP 免費贈品
+                <button id="btn-vip-gift" disabled onclick="claimVipGift()" class="w-full py-2.5 rounded-xl bg-teal-700 text-white font-bold disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed">
+                  🎁 領取 VIP 免費星玉贈品
                 </button>
                 <p id="vip-result" class="mt-2 text-sm font-mono text-emerald-700"></p>
               </div>
             </div>
 
             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-              <span class="text-xs font-bold px-2 py-1 rounded bg-purple-100 text-purple-800">鎮店之寶</span>
-              <h3 class="text-xl font-bold mt-2 mb-3">🖼️ 星光紀念海報（設計師原稿）</h3>
+              <span class="text-xs font-bold px-2 py-1 rounded bg-teal-100 text-teal-800">鎮所之寶</span>
+              <h3 class="text-xl font-bold mt-2 mb-3">🖼️ 南水星玉誕生紀念海報（設計師原稿）</h3>
               <div class="bg-slate-100 rounded-xl p-4 flex justify-center">
                 <svg width="260" height="140" viewBox="0 0 260 140" xmlns="http://www.w3.org/2000/svg" class="rounded-lg shadow">
                   <metadata>
                     <desc>設計師隱藏簽名：FLAG{svg_metadata_treasure}</desc>
                   </metadata>
-                  <rect width="260" height="140" fill="#4c1d95" />
-                  <circle cx="50" cy="40" r="18" fill="#facc15" />
-                  <text x="130" y="78" fill="#ffffff" font-size="20" font-weight="bold" text-anchor="middle">StarLight Poster</text>
-                  <text x="130" y="105" fill="#d8b4fe" font-size="12" text-anchor="middle">Limited Edition 2026</text>
+                  <rect width="260" height="140" fill="#115e59" />
+                  <circle cx="50" cy="40" r="18" fill="#fde047" />
+                  <text x="130" y="78" fill="#ffffff" font-size="19" font-weight="bold" text-anchor="middle">StarJade Poster</text>
+                  <text x="130" y="105" fill="#99f6e4" font-size="12" text-anchor="middle">NanShui Edition 2026</text>
                 </svg>
               </div>
               <p class="text-xs text-slate-400 mt-2">提示：圖片裡不只有畫面，有時還藏著設計師的中繼資料。</p>
@@ -358,11 +355,11 @@
       } else if (path === "/coupons") {
         root.innerHTML = `
           <div class="max-w-lg mx-auto bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-            <h2 class="text-2xl font-bold text-purple-700 mb-2">🎟️ 優惠券兌換專區</h2>
-            <p class="text-sm text-slate-600 mb-4">我們收到一組被凱撒密碼加密（每個字母往後位移 3 格）的神秘折價碼：<strong class="font-mono text-purple-700 bg-purple-50 px-2 py-0.5 rounded">VWDUOLJKW</strong></p>
+            <h2 class="text-2xl font-bold text-teal-800 mb-2">🎟️ 優惠券兌換專區</h2>
+            <p class="text-sm text-slate-600 mb-4">我們收到一組被凱撒密碼加密（每個字母往後位移 3 格）的神秘星玉折價碼：<strong class="font-mono text-teal-800 bg-teal-50 px-2 py-0.5 rounded">VWDUMDGH</strong></p>
             <form onsubmit="redeemCoupon(event)" class="flex gap-2">
               <input id="coupon-input" type="text" placeholder="請輸入解碼後的英文折價碼" class="flex-1 border border-slate-300 rounded-xl px-4 py-2" required />
-              <button type="submit" class="px-5 py-2 rounded-xl bg-purple-600 text-white font-bold">兌換</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-teal-700 text-white font-bold">兌換</button>
             </form>
             <p id="coupon-result" class="mt-3 text-sm font-mono font-bold"></p>
           </div>
@@ -376,7 +373,7 @@
             </div>
             <div id="cart-item" data-price="99999" class="flex items-center justify-between border rounded-xl p-4 mb-4">
               <div>
-                <h3 class="font-bold text-lg">📦 傳說中的神秘寶箱</h3>
+                <h3 class="font-bold text-lg">📦 傳說中的星玉寶箱</h3>
                 <p class="text-sm text-slate-500">單價：<span class="font-bold text-red-600">99,999 元</span></p>
               </div>
               <div class="flex items-center gap-2">
@@ -384,7 +381,7 @@
                 <input id="cart-qty" type="number" value="1" min="1" class="w-16 border rounded-lg px-2 py-1 text-center" />
               </div>
             </div>
-            <button onclick="checkoutCart()" class="w-full py-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold">💳 前往結帳</button>
+            <button onclick="checkoutCart()" class="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold">💳 前往結帳</button>
             <p id="cart-result" class="mt-3 text-sm font-mono font-bold"></p>
           </div>
         `;
@@ -393,12 +390,12 @@
           <div class="max-w-2xl mx-auto space-y-6">
             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
               <h2 class="text-2xl font-bold text-slate-800 mb-3">👤 會員中心</h2>
-              <p class="text-sm text-slate-600 mb-4">歡迎回來，<strong>${escapeHtml(currentTeam.name)}</strong>！</p>
-              <button onclick="navigate('/order?id=102')" class="px-4 py-2 rounded-xl bg-purple-100 text-purple-800 font-bold hover:bg-purple-200">📦 查看我的訂單 (#102)</button>
+              <p class="text-sm text-slate-600 mb-4">歡迎回到南水星玉誕生所，<strong>${escapeHtml(currentTeam.name)}</strong>！</p>
+              <button onclick="navigate('/order?id=102')" class="px-4 py-2 rounded-xl bg-teal-100 text-teal-900 font-bold hover:bg-teal-200">📦 查看我的訂單 (#102)</button>
             </div>
             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-              <h3 class="text-lg font-bold text-amber-700 mb-2">🔐 店長專屬保險箱</h3>
-              <p class="text-sm text-slate-500 mb-4">僅限身分為 <code class="bg-slate-100 px-1 rounded">admin</code> 的店長開啟。</p>
+              <h3 class="text-lg font-bold text-amber-700 mb-2">🔐 所長專屬保險箱</h3>
+              <p class="text-sm text-slate-500 mb-4">僅限身分為 <code class="bg-slate-100 px-1 rounded">admin</code> 的所長開啟。</p>
               <div id="vault-box" class="p-4 rounded-xl bg-slate-50 text-sm font-mono">檢查權限中...</div>
             </div>
           </div>
@@ -408,7 +405,7 @@
         const box = document.getElementById("vault-box");
         if (box) {
           box.innerHTML = data.authorized
-            ? `<span class="text-emerald-700 font-bold">✅ 歡迎店長！保險箱機密：${escapeHtml(data.flag)}</span>`
+            ? `<span class="text-emerald-700 font-bold">✅ 歡迎所長！保險箱機密：${escapeHtml(data.flag)}</span>`
             : `<span class="text-red-600">❌ ${escapeHtml(data.msg)}</span>`;
         }
       } else if (path === "/order") {
@@ -418,7 +415,7 @@
         const data = await res.json();
         root.innerHTML = `
           <div class="max-w-lg mx-auto bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-2">
-            <h2 class="text-xl font-bold text-purple-700">📦 訂單明細 #${escapeHtml(data.id)}</h2>
+            <h2 class="text-xl font-bold text-teal-800">📦 訂單明細 #${escapeHtml(data.id)}</h2>
             <p class="text-sm"><strong>訂購人：</strong>${escapeHtml(data.owner)}</p>
             <p class="text-sm"><strong>商品：</strong>${escapeHtml(data.item)}</p>
             <p class="text-sm"><strong>備註：</strong><span class="font-mono text-emerald-700 font-bold">${escapeHtml(data.note)}</span></p>
@@ -430,7 +427,7 @@
         const data = await res.json();
         root.innerHTML = `
           <div class="max-w-lg mx-auto bg-slate-900 text-white rounded-2xl p-8 shadow-xl text-center">
-            <h2 class="text-2xl font-bold text-amber-400 mb-3">🏚️ 星光秘密倉庫</h2>
+            <h2 class="text-2xl font-bold text-amber-400 mb-3">🏚️ 南水星玉秘密寶庫</h2>
             <p class="text-slate-300 text-sm mb-4">恭喜你透過 robots.txt 找到這個未公開路徑！</p>
             <div class="bg-slate-800 p-4 rounded-xl font-mono text-emerald-400 font-bold">${escapeHtml(data.flag)}</div>
           </div>
@@ -438,18 +435,18 @@
       } else if (path === "/support") {
         root.innerHTML = `
           <div class="max-w-lg mx-auto bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-            <h2 class="text-2xl font-bold text-purple-700 mb-2">🤖 星光客服機器人</h2>
+            <h2 class="text-2xl font-bold text-teal-800 mb-2">🤖 南水星玉客服機器人</h2>
             <div id="chat-log" class="bg-slate-50 rounded-xl p-4 h-48 overflow-y-auto text-sm space-y-2 mb-4 border">
-              <div class="text-purple-800"><strong>機器人：</strong>你好！說出通關密語我才會給你機密旗幟。隨便說點什麼我可以給你數字提示喔！</div>
+              <div class="text-teal-900"><strong>機器人：</strong>你好！說出誕生所通關密語我才會給你機密旗幟。隨便說點什麼我可以給你數字提示喔！</div>
             </div>
             <form onsubmit="sendSupportMsg(event)" class="flex gap-2">
               <input id="support-input" type="text" placeholder="輸入訊息..." class="flex-1 border rounded-xl px-4 py-2" required />
-              <button type="submit" class="px-5 py-2 rounded-xl bg-purple-600 text-white font-bold">傳送</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-teal-700 text-white font-bold">傳送</button>
             </form>
           </div>
         `;
       } else {
-        root.innerHTML = `<div class="text-center py-12"><h2 class="text-2xl font-bold mb-2">404 找不到頁面</h2><button onclick="navigate('/')" class="px-4 py-2 rounded-lg bg-purple-600 text-white">回首頁</button></div>`;
+        root.innerHTML = `<div class="text-center py-12"><h2 class="text-2xl font-bold mb-2">404 找不到頁面</h2><button onclick="navigate('/')" class="px-4 py-2 rounded-lg bg-teal-700 text-white">回首頁</button></div>`;
       }
     }
 
@@ -460,20 +457,20 @@
       const name = document.getElementById("login-name").value.trim();
       const btn = document.getElementById("btn-login-submit");
       btn.disabled = true;
-      btn.textContent = "⏳ 載入商城進度中...";
+      btn.textContent = "⏳ 載入誕生所進度中...";
       try {
         await loadTeamData(id, name);
       } catch (err) {
         alert("登入失敗：" + err.message);
         btn.disabled = false;
-        btn.textContent = "🚀 進入商城開始找 Flag！";
+        btn.textContent = "🚀 進入誕生所開始找 Flag！";
       }
     };
 
     window.claimVipGift = async () => {
       const res = await fetch("/api/ctf?action=claim_vip", { method: "POST" });
       const data = await res.json();
-      document.getElementById("vip-result").textContent = "🎉 領取成功！贈品序號：" + data.flag;
+      document.getElementById("vip-result").textContent = "🎉 領取成功！星玉序號：" + data.flag;
     };
 
     window.checkoutCart = async () => {
@@ -488,7 +485,7 @@
       const data = await res.json();
       const el = document.getElementById("cart-result");
       el.className = data.success ? "mt-3 text-sm font-mono font-bold text-emerald-700" : "mt-3 text-sm font-bold text-red-600";
-      el.textContent = data.success ? "🎉 結帳成功！寶箱打開了：" + data.flag : "❌ " + data.msg;
+      el.textContent = data.success ? "🎉 結帳成功！星玉寶箱打開了：" + data.flag : "❌ " + data.msg;
     };
 
     window.redeemCoupon = async (e) => {
@@ -518,7 +515,7 @@
         body: JSON.stringify({ msg })
       });
       const data = await res.json();
-      log.innerHTML += `<div class="text-purple-800"><strong>機器人：</strong>${escapeHtml(data.reply)}</div>`;
+      log.innerHTML += `<div class="text-teal-900"><strong>機器人：</strong>${escapeHtml(data.reply)}</div>`;
       log.scrollTop = log.scrollHeight;
     };
 
@@ -535,9 +532,9 @@
         const solved = !!currentTeam?.solved?.[q.id];
         const active = selectedQ === q.id;
         return `<button onclick="selectQuestion(${q.id})" class="py-2 rounded-xl font-bold text-sm border transition ${
-          active ? "bg-purple-600 text-white border-purple-600" :
+          active ? "bg-teal-700 text-white border-teal-700" :
           solved ? "bg-emerald-100 text-emerald-800 border-emerald-300" :
-          "bg-slate-50 text-slate-700 border-slate-200 hover:bg-purple-50"
+          "bg-slate-50 text-slate-700 border-slate-200 hover:bg-teal-50"
         }">${q.id}${solved ? "✓" : ""}</button>`;
       }).join("");
     }
@@ -564,7 +561,7 @@
         hintsEl.innerHTML = `<p class="text-slate-400 text-xs">💡 老師尚未開放此題提示，請先自行探索！</p>`;
       } else {
         hintsEl.innerHTML = q.hints.slice(0, level).map((h, i) =>
-          `<div class="bg-white p-2.5 rounded-lg border border-purple-100 text-slate-700"><span class="font-bold text-purple-600">提示 ${i + 1}：</span>${escapeHtml(h)}</div>`
+          `<div class="bg-white p-2.5 rounded-lg border border-teal-100 text-slate-700"><span class="font-bold text-teal-700">提示 ${i + 1}：</span>${escapeHtml(h)}</div>`
         ).join("");
       }
     }
@@ -678,7 +675,7 @@
       const csv = "\uFEFF" + rows.map(r => r.join(",")).join("\n");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
-      a.download = "starlight_ctf_scores.csv";
+      a.download = "nanshui_ctf_scores.csv";
       a.click();
     };
 
@@ -691,7 +688,7 @@
           <tr class="border-b">
             <td class="py-2 px-3 font-mono">${escapeHtml(t.id)}</td>
             <td class="py-2 px-3 font-bold">${escapeHtml(t.name)}</td>
-            <td class="py-2 px-3 text-purple-700 font-bold">${t.score || 0} 分</td>
+            <td class="py-2 px-3 text-teal-700 font-bold">${t.score || 0} 分</td>
             <td class="py-2 px-3">${solvedCount} / 10</td>
             <td class="py-2 px-3 text-red-600">${wrongSum} 次</td>
           </tr>
@@ -709,7 +706,7 @@
               </div>
               <div class="flex gap-1 text-xs">
                 ${[0, 1, 2, 3].map(lv => `
-                  <button onclick="setHintLevel(${q.id}, ${lv})" class="px-2.5 py-1 rounded-lg font-bold border ${cur === lv ? "bg-purple-600 text-white border-purple-600" : "bg-slate-50 text-slate-600"}">
+                  <button onclick="setHintLevel(${q.id}, ${lv})" class="px-2.5 py-1 rounded-lg font-bold border ${cur === lv ? "bg-teal-700 text-white border-teal-700" : "bg-slate-50 text-slate-600"}">
                     ${lv === 0 ? "關閉" : "開至提示 " + lv}
                   </button>
                 `).join("")}
@@ -725,12 +722,12 @@
       root.innerHTML = `
         <div class="space-y-8">
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <h2 class="text-2xl font-extrabold text-purple-800">👨‍🏫 教師管理後台</h2>
+            <h2 class="text-2xl font-extrabold text-teal-800">👨‍🏫 教師管理後台 — 南水星玉誕生所</h2>
             <div class="flex flex-wrap gap-2">
               <button onclick="refreshAdminTeams()" class="px-3 py-2 rounded-lg bg-slate-200 text-sm font-bold">🔄 重新整理成績</button>
               <button onclick="exportCSV()" class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-sm font-bold">📥 匯出 CSV</button>
               <button onclick="resetAllData()" class="px-3 py-2 rounded-lg bg-red-600 text-white text-sm font-bold">🗑️ 一鍵清除資料</button>
-              <button onclick="navigate('/')" class="px-3 py-2 rounded-lg bg-purple-600 text-white text-sm font-bold">← 返回商城</button>
+              <button onclick="navigate('/')" class="px-3 py-2 rounded-lg bg-teal-700 text-white text-sm font-bold">← 返回誕生所</button>
             </div>
           </div>
 
@@ -754,9 +751,9 @@
               <h3 class="text-xl font-bold text-slate-800">💡 10 題提示控制中心與解答</h3>
               <div class="flex gap-1.5 text-xs">
                 <button onclick="setAllHints(0)" class="px-3 py-1.5 rounded-lg bg-slate-200 font-bold">全部關閉</button>
-                <button onclick="setAllHints(1)" class="px-3 py-1.5 rounded-lg bg-purple-100 text-purple-800 font-bold">全開提示 1</button>
-                <button onclick="setAllHints(2)" class="px-3 py-1.5 rounded-lg bg-purple-200 text-purple-900 font-bold">全開提示 1~2</button>
-                <button onclick="setAllHints(3)" class="px-3 py-1.5 rounded-lg bg-purple-600 text-white font-bold">全部開啟</button>
+                <button onclick="setAllHints(1)" class="px-3 py-1.5 rounded-lg bg-teal-100 text-teal-800 font-bold">全開提示 1</button>
+                <button onclick="setAllHints(2)" class="px-3 py-1.5 rounded-lg bg-teal-200 text-teal-900 font-bold">全開提示 1~2</button>
+                <button onclick="setAllHints(3)" class="px-3 py-1.5 rounded-lg bg-teal-700 text-white font-bold">全部開啟</button>
               </div>
             </div>
             <div class="space-y-3">${hintCards}</div>

@@ -3,7 +3,7 @@
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin123";
 
 const ANSWERS = {
-  1: "FLAG{white_ink_sale_2026}",
+  1: "FLAG{white_ink_jade_2026}",
   2: "FLAG{html_comment_secret}",
   3: "FLAG{vip_button_unlocked}",
   4: "FLAG{client_price_tampered}",
@@ -17,15 +17,15 @@ const ANSWERS = {
 
 const TEACHER_HINTS = [
   { id: 1, title: "隱形文字（首頁公告欄）", flag: ANSWERS[1], hints: ["看看首頁的限時公告欄，白色框框裡好像藏著字。", "用滑鼠在空白處拖曳反白。", "反白後看到的文字就是答案。"] },
-  { id: 2, title: "HTML 原始碼註解（頁尾）", flag: ANSWERS[2], hints: ["工程師寫網頁時留下的備忘錄，畫面看不到。", "按 Ctrl+U 檢視網頁原始碼，搜尋 footer 或 &lt;!--。", "在頁尾註解標籤裡面即可找到 Flag。"] },
-  { id: 3, title: "解鎖停用按鈕（商品頁）", flag: ANSWERS[3], hints: ["VIP 贈品按鈕變成灰色不能點。", "對灰色按鈕按右鍵 → 檢查（F12）。", "刪除 &lt;button&gt; 上的 disabled 屬性後點擊即可領取。"] },
-  { id: 4, title: "前端價格竄改（購物車）", flag: ANSWERS[4], hints: ["寶箱 99,999 元，但錢包只有 500 元。", "按 F12 檢查購物車商品的 HTML 屬性。", "將 data-price 改成 100 以下再按結帳。"] },
-  { id: 5, title: "凱撒密碼（優惠券專區）", flag: ANSWERS[5], hints: ["折價碼是一串被位移過的英文字母。", "嘗試將每個字母往前推 3 格（凱撒密碼）。", "解出單字 STARLIGHT 後輸入兌換即可。"] },
+  { id: 2, title: "HTML 原始碼註解（頁尾）", flag: ANSWERS[2], hints: ["工程師寫網頁時留下的備忘錄，畫面看不到。", "按 Ctrl+U 檢視網頁原始碼，搜尋 footer 或 <!--。", "在頁尾註解標籤裡面即可找到 Flag。"] },
+  { id: 3, title: "解鎖停用按鈕（星玉列表）", flag: ANSWERS[3], hints: ["限量南水星玉吊飾的 VIP 贈品按鈕變成灰色不能點。", "對灰色按鈕按右鍵 → 檢查（F12）。", "刪除 <button> 上的 disabled 屬性後點擊即可領取。"] },
+  { id: 4, title: "前端價格竄改（購物車）", flag: ANSWERS[4], hints: ["傳說星玉寶箱 99,999 元，但錢包只有 500 元。", "按 F12 檢查購物車商品的 HTML 屬性。", "將 data-price 改成 100 以下再按結帳。"] },
+  { id: 5, title: "凱撒密碼（優惠券專區）", flag: ANSWERS[5], hints: ["折價碼是一串被位移過的英文字母（VWDUMDGH）。", "嘗試將每個字母往前推 3 格（凱撒密碼）。", "解出單字 STARJADE 後輸入兌換即可。"] },
   { id: 6, title: "robots.txt 路徑外洩", flag: ANSWERS[6], hints: ["網站有公開檔案用來告訴搜尋引擎別抓哪些路徑。", "在網址列後方加上 /robots.txt。", "前往裡面提到的 /secret-warehouse 路徑。"] },
-  { id: 7, title: "IDOR 越權查詢（我的訂單）", flag: ANSWERS[7], hints: ["點開我的訂單後，注意瀏覽器網址列。", "網址結尾是 /order?id=102。", "把網址改成 /order?id=101 就能看到店長的機密訂單。"] },
-  { id: 8, title: "SVG 圖片 Metadata（商品頁）", flag: ANSWERS[8], hints: ["鎮店之寶海報裡藏著設計師的備註。", "對海報按右鍵 → 檢查（F12）。", "展開 &lt;svg&gt; 裡面的 &lt;metadata&gt; 與 &lt;desc&gt; 標籤。"] },
-  { id: 9, title: "A1Z26 數字密碼（客服中心）", flag: ANSWERS[9], hints: ["客服機器人給了一串數字線索。", "這是 A1Z26 密碼（A=1, B=2 ... Z=26）。", "將數字還原成英文單字傳給客服即可。"] },
-  { id: 10, title: "Cookie 身分偽造（會員中心）", flag: ANSWERS[10], hints: ["網站靠瀏覽器的 Cookie 判斷你是訪客還是店長。", "按 F12 → Application → Cookies。", "將 role 從 guest 改成 admin 後重新整理。"] }
+  { id: 7, title: "IDOR 越權查詢（我的訂單）", flag: ANSWERS[7], hints: ["點開我的訂單後，注意瀏覽器網址列。", "網址結尾是 /order?id=102。", "把網址改成 /order?id=101 就能看到所長的機密訂單。"] },
+  { id: 8, title: "SVG 圖片 Metadata（星玉列表）", flag: ANSWERS[8], hints: ["南水星玉誕生紀念海報裡藏著設計師的備註。", "對海報按右鍵 → 檢查（F12）。", "展開 <svg> 裡面的 <metadata> 與 <desc> 標籤。"] },
+  { id: 9, title: "A1Z26 數字密碼（客服中心）", flag: ANSWERS[9], hints: ["星玉客服機器人給了一串數字線索。", "這是 A1Z26 密碼（A=1, B=2 ... Z=26）。", "將數字還原成英文單字（OPEN）傳給客服即可。"] },
+  { id: 10, title: "Cookie 身分偽造（會員中心）", flag: ANSWERS[10], hints: ["網站靠瀏覽器的 Cookie 判斷你是訪客還是所長。", "按 F12 → Application → Cookies。", "將 role 從 guest 改成 admin 後重新整理。"] }
 ];
 
 export default function handler(req, res) {
@@ -56,16 +56,16 @@ export default function handler(req, res) {
     return res.status(200).json({ success: false, msg: "錢包餘額不足（僅剩 500 元）！" });
   }
 
-  // 4. 第 5 題：優惠券凱撒密碼兌換
+  // 4. 第 5 題：優惠券凱撒密碼兌換（VWDUMDGH -> STARJADE）
   if (req.method === "POST" && action === "coupon") {
     const code = String(body.code || "").trim().toUpperCase();
-    if (code === "STARLIGHT") {
+    if (code === "STARJADE") {
       return res.status(200).json({ success: true, flag: ANSWERS[5] });
     }
     return res.status(200).json({ success: false, msg: "無效的折價碼！" });
   }
 
-  // 5. 第 6 題：秘密倉庫
+  // 5. 第 6 題：秘密寶庫
   if (req.method === "GET" && action === "warehouse") {
     return res.status(200).json({ flag: ANSWERS[6] });
   }
@@ -74,21 +74,21 @@ export default function handler(req, res) {
   if (req.method === "GET" && action === "order") {
     const id = String(req.query.id || "");
     if (id === "101") {
-      return res.status(200).json({ id: "101", owner: "店長", item: "機密帳本", note: ANSWERS[7] });
+      return res.status(200).json({ id: "101", owner: "南水所長", item: "機密星玉帳本", note: ANSWERS[7] });
     }
-    return res.status(200).json({ id: "102", owner: "目前訪客", item: "星光原子筆 x 2", note: "感謝購買！" });
+    return res.status(200).json({ id: "102", owner: "目前訪客", item: "南水星玉手鍊 x 2", note: "感謝收藏南水星玉！" });
   }
 
   // 7. 第 9 題：客服機器人 A1Z26 驗證
   if (req.method === "POST" && action === "support") {
     const msg = String(body.msg || "").trim().toUpperCase();
     if (msg === "OPEN") {
-      return res.status(200).json({ reply: `通關密語正確！這是機密旗幟：${ANSWERS[9]}` });
+      return res.status(200).json({ reply: `通關密語正確！這是誕生所機密旗幟：${ANSWERS[9]}` });
     }
     return res.status(200).json({ reply: "提示密碼：15-16-5-14（請還原成英文單字告訴我）" });
   }
 
-  // 8. 第 10 題：真實讀取 HTTP Cookie 驗證店長權限
+  // 8. 第 10 題：真實讀取 HTTP Cookie 驗證所長權限
   if (req.method === "GET" && action === "vault") {
     const cookieHeader = req.headers.cookie || "";
     const isAdmin = cookieHeader.split(";").some(c => c.trim() === "role=admin");
