@@ -47,6 +47,7 @@
         <button onclick="navigate('/cart')" class="px-3 py-1.5 rounded-lg hover:bg-sky-600">🛒 購物車</button>
         <button onclick="navigate('/member')" class="px-3 py-1.5 rounded-lg hover:bg-sky-600">👤 會員中心</button>
         <button onclick="navigate('/support')" class="px-3 py-1.5 rounded-lg hover:bg-sky-600">🤖 客服中心</button>
+        <button onclick="navigate('/leaderboard')" class="px-3 py-1.5 rounded-lg bg-sky-800/70 hover:bg-sky-600">🏆 即時排行榜</button>
       </div>
     </nav>
   </header>
@@ -146,6 +147,12 @@
         .replace(/'/g, "&#39;");
     }
 
+    async function sha256(text) {
+      const data = new TextEncoder().encode(text);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
     if (!document.cookie.includes("role=")) {
       document.cookie = "role=guest; path=/";
     }
@@ -177,6 +184,19 @@
             renderBackpackQuestion();
           }
           if (adminMode) renderAdminDashboard();
+        });
+
+        onSnapshot(collection(db, "teams"), (snap) => {
+          allTeamsCache = snap.docs.map(d => d.data()).sort((a, b) => {
+            const scoreDiff = (b.score || 0) - (a.score || 0);
+            if (scoreDiff !== 0) return scoreDiff;
+            return (a.lastActive || 0) - (b.lastActive || 0);
+          });
+          if (adminMode) {
+            renderAdminDashboard();
+          } else if (window.location.pathname === "/leaderboard" && currentTeam) {
+            renderRoute();
+          }
         });
 
         const saved = localStorage.getItem("starjade_team");
@@ -445,6 +465,66 @@
             </form>
           </div>
         `;
+      } else if (path === "/leaderboard") {
+        const rows = allTeamsCache.map((t, idx) => {
+          const solvedObj = t.solved || {};
+          const solvedCount = Object.keys(solvedObj).length;
+          const pct = Math.round((solvedCount / 10) * 100);
+          const isMe = currentTeam && t.key === currentTeam.key;
+          const rankBadge = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
+          const dots = Array.from({ length: 10 }, (_, i) => {
+            const qNum = i + 1;
+            const ok = !!solvedObj[qNum];
+            return `<span title="第 ${qNum} 題" class="inline-flex items-center justify-center w-6 h-6 rounded-full text-[11px] font-bold ${ok ? "bg-emerald-500 text-white" : "bg-slate-200 text-slate-400"}">${qNum}</span>`;
+          }).join("");
+
+          return `
+            <tr class="border-b ${isMe ? "bg-sky-50/90" : "hover:bg-slate-50"}">
+              <td class="py-3 px-3 text-center font-bold text-base">${rankBadge}</td>
+              <td class="py-3 px-3 font-mono text-slate-600">${escapeHtml(t.id)}</td>
+              <td class="py-3 px-3 font-bold text-slate-800">
+                ${escapeHtml(t.name)}
+                ${isMe ? '<span class="ml-1.5 text-xs px-2 py-0.5 rounded-full bg-sky-600 text-white">我們</span>' : ""}
+              </td>
+              <td class="py-3 px-3 font-extrabold text-sky-700">${t.score || 0} 分</td>
+              <td class="py-3 px-3">
+                <div class="flex items-center gap-2 mb-1.5">
+                  <div class="w-24 bg-slate-200 rounded-full h-2 overflow-hidden">
+                    <div class="bg-gradient-to-r from-sky-500 to-emerald-500 h-2 rounded-full" style="width:${pct}%"></div>
+                  </div>
+                  <span class="text-xs font-bold text-slate-600">${solvedCount} / 10</span>
+                </div>
+                <div class="flex flex-wrap gap-1">${dots}</div>
+              </td>
+            </tr>
+          `;
+        }).join("") || `<tr><td colspan="5" class="py-8 text-center text-slate-400">目前尚無隊伍資料</td></tr>`;
+
+        root.innerHTML = `
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-2xl font-extrabold text-sky-900">🏆 南水星玉誕生所 — 即時排行榜</h2>
+                <p class="text-xs text-slate-500 mt-0.5">即時同步全班各小隊分數與 1～10 題破關進度（綠燈代表已破解）</p>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">🟢 即時更新中</span>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-sky-50 text-sky-900 border-b">
+                  <tr>
+                    <th class="py-3 px-3 text-center w-16">名次</th>
+                    <th class="py-3 px-3 w-20">編號</th>
+                    <th class="py-3 px-3">隊名</th>
+                    <th class="py-3 px-3 w-24">分數</th>
+                    <th class="py-3 px-3">破關進度（1～10 題）</th>
+                  </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
       } else {
         root.innerHTML = `<div class="text-center py-12"><h2 class="text-2xl font-bold mb-2">404 找不到頁面</h2><button onclick="navigate('/')" class="px-4 py-2 rounded-lg bg-sky-700 text-white">回首頁</button></div>`;
       }
@@ -615,10 +695,32 @@
     window.adminLogin = async (e) => {
       e.preventDefault();
       const password = document.getElementById("admin-pwd-input").value;
+      const err = document.getElementById("admin-login-err");
+      err.classList.add("hidden");
+
+      let payload = { password };
+      if (dbReady) {
+        try {
+          const adminSnap = await getDoc(doc(db, "settings", "admin"));
+          if (adminSnap.exists() && adminSnap.data().passwordHash) {
+            const inputHash = await sha256(password);
+            if (inputHash === adminSnap.data().passwordHash) {
+              payload = { customVerified: true };
+            } else {
+              err.textContent = "密碼錯誤";
+              err.classList.remove("hidden");
+              return;
+            }
+          }
+        } catch (ex) {
+          console.error("讀取自訂密碼失敗:", ex);
+        }
+      }
+
       const res = await fetch("/api/ctf?action=admin_login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password })
+        body: JSON.stringify(payload)
       });
       const data = await res.json();
       if (data.ok) {
@@ -629,9 +731,41 @@
         await loadAllTeams();
         renderAdminDashboard();
       } else {
-        const err = document.getElementById("admin-login-err");
         err.textContent = data.msg || "密碼錯誤";
         err.classList.remove("hidden");
+      }
+    };
+
+    window.changeAdminPassword = async (e) => {
+      e.preventDefault();
+      const p1 = document.getElementById("new-admin-pwd").value.trim();
+      const p2 = document.getElementById("confirm-admin-pwd").value.trim();
+      const msgEl = document.getElementById("pwd-change-msg");
+      if (p1.length < 4) {
+        msgEl.className = "text-sm font-bold text-red-600 mt-2";
+        msgEl.textContent = "❌ 新密碼至少需要 4 個字元！";
+        return;
+      }
+      if (p1 !== p2) {
+        msgEl.className = "text-sm font-bold text-red-600 mt-2";
+        msgEl.textContent = "❌ 兩次輸入的新密碼不一致！";
+        return;
+      }
+      const passwordHash = await sha256(p1);
+      await setDoc(doc(db, "settings", "admin"), { passwordHash, updatedAt: Date.now() });
+      document.getElementById("new-admin-pwd").value = "";
+      document.getElementById("confirm-admin-pwd").value = "";
+      msgEl.className = "text-sm font-bold text-emerald-700 mt-2";
+      msgEl.textContent = "✅ 管理者密碼已更新！下次登入請使用新密碼。";
+    };
+
+    window.resetAdminPassword = async () => {
+      if (!confirm("確定要恢復為系統預設密碼（admin123 或 Vercel 環境變數）嗎？")) return;
+      await deleteDoc(doc(db, "settings", "admin"));
+      const msgEl = document.getElementById("pwd-change-msg");
+      if (msgEl) {
+        msgEl.className = "text-sm font-bold text-sky-700 mt-2";
+        msgEl.textContent = "✅ 已恢復為系統預設密碼！";
       }
     };
 
@@ -757,6 +891,26 @@
               </div>
             </div>
             <div class="space-y-3">${hintCards}</div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <h3 class="text-xl font-bold text-sky-900 mb-1">🔑 修改管理者密碼</h3>
+            <p class="text-xs text-slate-500 mb-4">新密碼將以 SHA-256 雜湊加密儲存於 Firebase 資料庫，不需重新部署即可立即生效。</p>
+            <form onsubmit="changeAdminPassword(event)" class="grid sm:grid-cols-3 gap-3 items-end">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">新密碼（至少 4 碼）</label>
+                <input id="new-admin-pwd" type="password" required placeholder="請輸入新密碼" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">確認新密碼</label>
+                <input id="confirm-admin-pwd" type="password" required placeholder="請再次輸入新密碼" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+              </div>
+              <div class="flex gap-2">
+                <button type="submit" class="flex-1 py-2 px-4 rounded-xl bg-sky-700 hover:bg-blue-800 text-white text-sm font-bold">儲存新密碼</button>
+                <button type="button" onclick="resetAdminPassword()" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">恢復預設</button>
+              </div>
+            </form>
+            <p id="pwd-change-msg" class="text-sm font-bold mt-2 min-h-[1.25rem]"></p>
           </div>
         </div>
       `;

@@ -98,9 +98,9 @@ export default function handler(req, res) {
     return res.status(200).json({ authorized: false, msg: "權限不足：目前身分為 guest" });
   }
 
-  // 9. 教師後台登入（驗證密碼後才回傳完整題庫與解答）
+  // 9. 教師後台登入（驗證密碼或 Firestore 自訂密碼後回傳完整題庫與解答）
   if (req.method === "POST" && action === "admin_login") {
-    if (body.password === ADMIN_PASSWORD) {
+    if (body.customVerified === true || body.password === ADMIN_PASSWORD) {
       return res.status(200).json({ ok: true, questions: TEACHER_HINTS });
     }
     return res.status(401).json({ ok: false, msg: "密碼錯誤" });
